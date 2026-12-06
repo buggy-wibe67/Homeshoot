@@ -18,7 +18,19 @@ Objectif : lancer l'application sur le Quest 3, voir sa pièce réelle, passer l
 - **Quest 3 en mode développeur** : application mobile Meta Horizon > casque > *Headset Settings* > *Developer Mode*. Il faut un compte développeur Meta vérifié. Branchez un câble USB‑C de données et acceptez « Always allow from this computer » dans le casque. Source : https://developers.meta.com/horizon/documentation/unity/unity-env-device-setup/
 - **Une configuration de l'espace faite dans le casque** (Paramètres > Environnement / Espace physique > Configuration de l'espace), ou pas, pour tester le parcours « aucune pièce ».
 
-> **Linux** : Meta ne liste que Windows 10+ et macOS comme postes de développement. L'éditeur Unity existe sous Linux et compile pour Android, mais Meta Horizon Link et le Meta XR Simulator n'y sont pas disponibles : on teste uniquement par *Build And Run* sur le casque. Si le Project Setup Tool ou l'import du SDK pose problème sous Linux, il faudra passer par Windows.
+### Poste de développement : Debian 13
+
+- **Unity sous Linux** : Unity 6.3 ne prend officiellement en charge que **Ubuntu 22.04 et 24.04** (x64, bureau GNOME sur X11 ou Wayland, pilote Nvidia propriétaire ou AMD Mesa) [Unity 6.3, configuration requise](https://docs.unity.com/en-us/engine/6000.3/manual/get-started/install-and-upgrade/getting-started-installing-unity/system-requirements). Debian 13 n'est donc pas officiellement pris en charge, mais il est proche d'Ubuntu et devrait fonctionner avec GNOME. Si l'éditeur plante au démarrage, essayez d'abord une session **GNOME sur X11**.
+- **Meta sous Linux** : Meta ne liste que Windows 10+ et macOS comme postes de développement [Meta, configuration requise](https://developers.meta.com/vr/documentation/unity/unity-development-requirements/). Conséquences : pas de Meta Horizon Link (aucun test en Play Mode avec le casque), pas de Meta XR Simulator et pas de Meta Quest Developer Hub. **Chaque essai passe par la compilation d'un APK installé sur le casque.** Le Project Setup Tool et l'import des paquets fonctionnent dans l'éditeur, mais cette combinaison reste à confirmer chez vous.
+- **Unity Hub** : installez-le depuis le dépôt apt officiel de Unity (instructions de la page de téléchargement de Unity Hub pour Linux). Ajoutez ensuite les modules *Android Build Support*, *OpenJDK* et *Android SDK & NDK Tools* à l'éditeur 6.3 LTS.
+- **adb et accès USB au casque** :
+  ```bash
+  sudo apt install adb android-sdk-platform-tools-common   # adb + règles udev Android
+  sudo usermod -aG plugdev "$USER"                          # puis se déconnecter/reconnecter
+  adb devices                                               # doit afficher le casque comme "device"
+  ```
+  Si le casque reste « unauthorized », remettez le casque, acceptez « Always allow from this computer », puis relancez `adb kill-server && adb devices`. Si `adb devices` n'affiche rien, ajoutez une règle udev pour l'identifiant USB du casque (vendeur visible avec `lsusb`).
+- **Builds plus rapides** : avec *Build And Run*, Unity installe et lance l'APK directement. Gardez le casque branché en USB pendant les essais.
 
 ## 1. Créer le projet Unity et récupérer le code
 
