@@ -11,7 +11,7 @@ Dans la scène `Assets/HomeShoot/Scenes/HomeShoot.unity`, sélectionnez l'objet 
 | `Platform Mode` = **Auto** (défaut) | Simulation dans l'éditeur, Quest dans un APK Android avec les paquets Meta. |
 | `Platform Mode` = **Simulation** | Force la simulation, y compris dans un APK (utile pour tester l'interface sur casque sans données de pièce). |
 | `Platform Mode` = **Quest** | Force l'intégration Quest (passthrough, MRUK, manettes). Si les paquets Meta manquent, on revient à la simulation et un avertissement `[HomeShoot]` est journalisé. |
-| `Simulated Room` | Pièce fictive de départ : **SmallRoom** (2,6 × 2,4 m, lit, bureau), **LivingRoom** (5,5 × 4,2 m, canapé, table basse, meuble TV, rangement, lampe, plante, objet inconnu, porte, fenêtre), **IrregularRoom** (pièce en L avec îlot). |
+| `Simulated Room` | Pièce fictive de départ : **SmallRoom** (3,2 × 2,9 m, lit, bureau, armoire : peu de sol libre, mode sur place et drones), **LivingRoom** (5,5 × 4,2 m, canapé, table basse, meuble TV, rangement, lampe, plante, objet inconnu, porte, fenêtre), **IrregularRoom** (pièce en L avec îlot). |
 | `Simulation Scenario` | **RoomAvailable**, **NoRoomData** (aucune pièce configurée) ou **PermissionDenied** (autorisation refusée). |
 | `Use Mruk Sample Room` | Charge une pièce d'exemple fournie par le paquet MRUK (`MRUK.LoadSceneFromPrefab`), convertie par le même code que sur casque (`MrukRoomConverter`). C'est l'outil officiel de simulation adapté à Linux, puisque le Meta XR Simulator n'existe pas sous Linux. |
 

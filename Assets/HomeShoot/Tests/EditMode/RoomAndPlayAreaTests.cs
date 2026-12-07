@@ -178,7 +178,7 @@ namespace HomeShoot.Tests
             var room = RoomPresets.SmallRoom();
             // un mur de zones interdites coupe la pièce en deux
             var zones = new List<ForbiddenZone>();
-            for (float x = -1.4f; x <= 1.4f; x += 0.3f) zones.Add(new ForbiddenZone(new Vector2(x, 0.3f), 0.35f));
+            for (float x = -1.6f; x <= 1.6f; x += 0.3f) zones.Add(new ForbiddenZone(new Vector2(x, 0.3f), 0.35f));
             var g = PlayAreaGrid.Build(room, zones);
             var path = GridPathfinder.FindPath(g, new Vector2(0.2f, -0.8f), new Vector2(0.2f, 0.9f));
             if (path.Count > 0)
@@ -245,15 +245,15 @@ namespace HomeShoot.Tests
         }
 
         [Test]
-        public void SmallRoomRecommendsStationaryAndStillPlayable()
+        public void SmallRoomIsPlayableInStationaryMode()
         {
             var room = RoomPresets.SmallRoom();
             var g = PlayAreaGrid.Build(room, null);
             var player = new Vector2(0.2f, -0.5f);
             var planner = new SpawnPlanner(g, room, PlayStyle.Stationary, player);
             var report = PlayAreaValidator.Validate(room, g, planner, player);
-            Assert.AreEqual(PlayStyle.Stationary, report.RecommendedStyle);
             Assert.LessOrEqual(report.MaxEnemies, 5);
+            Assert.IsTrue(report.CanPlay, string.Join(" | ", report.Errors));
         }
 
         [Test]

@@ -126,7 +126,7 @@ namespace HomeShoot.Game
                 _wasSafetyPaused = false;
                 AudioListener.pause = false;
                 Time.timeScale = 1f;
-                if (State == FlowState.Playing) Go(FlowState.Paused); // on repasse par le menu pause : reprise volontaire
+                if (State == FlowState.Playing || State == FlowState.Tutorial) Go(FlowState.Paused); // reprise volontaire, par le menu pause
                 else Refresh();
             }
 
@@ -599,7 +599,7 @@ namespace HomeShoot.Game
         {
             if (!_platform.IsSimulation) return "";
             return "\n\n<color=#9FE8FF>Simulation : ZQSD/WASD marcher, clic droit + souris regarder, clic gauche tirer, C s'accroupir, " +
-                   "Entrée = A, Retour arr. = B, X/Y, Échap = menu, F1 = HUD perf. Incidents : T suivi, H casque, F menu système, L pièce perdue. R (menu) : pièce suivante.</color>";
+                   "Entrée = A, Retour arr. = B, X/Y, Échap = menu/pause, F1 = HUD perf. Incidents : T suivi, H casque, F menu système, L pièce perdue. R (menu) : pièce suivante.</color>";
         }
 
         // ================================================================== menus
@@ -621,7 +621,7 @@ namespace HomeShoot.Game
         void BuildOptionsMenu()
         {
             var m = new Menu { OnBack = () => Go(FlowState.MainMenu) };
-            m.Add(MenuItem.Option("Volume", () => $"{Mathf.RoundToInt(GameSettings.Volume * 100)} %", d => GameSettings.Volume += d * 0.1f));
+            m.Add(MenuItem.Option("Volume", () => $"{Mathf.RoundToInt(GameSettings.Volume * 100)} %", d => { GameSettings.Volume += d * 0.1f; _session.ApplySettings(); }));
             m.Add(MenuItem.Option("Laser de visée", () => OnOff(GameSettings.AimLaser), d => GameSettings.AimLaser = !GameSettings.AimLaser));
             m.Add(MenuItem.Option("Gaucher (arme à gauche)", () => OnOff(GameSettings.LeftHanded), d => GameSettings.LeftHanded = !GameSettings.LeftHanded));
             m.Add(MenuItem.Option("Vibrations", () => OnOff(GameSettings.Haptics), d => GameSettings.Haptics = !GameSettings.Haptics));

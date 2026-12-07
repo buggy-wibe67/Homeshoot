@@ -28,7 +28,7 @@ namespace HomeShoot.Room
         {
             switch (p)
             {
-                case SimulatedRoomPreset.SmallRoom: return "Petite pièce (2,6 × 2,4 m)";
+                case SimulatedRoomPreset.SmallRoom: return "Petite chambre (3,2 × 2,9 m)";
                 case SimulatedRoomPreset.IrregularRoom: return "Pièce irrégulière en L";
                 default: return "Salon avec meubles (5,5 × 4,2 m)";
             }
@@ -38,10 +38,11 @@ namespace HomeShoot.Room
         public static RoomModel SmallRoom()
         {
             var r = NewRoom("Petite pièce", 2.45f);
-            Rect(r, 2.6f, 2.4f);
-            Furniture(r, "Lit", new Vector3(-0.75f, 0.25f, 0.2f), new Vector3(1.0f, 0.5f, 2.0f), 0);
-            Furniture(r, "Bureau", new Vector3(0.85f, 0.37f, 0.85f), new Vector3(0.9f, 0.74f, 0.6f), 0);
-            Door(r, new Vector3(0.6f, 1.0f, -1.2f), 0.8f, 2.0f, 0);
+            Rect(r, 3.2f, 2.9f); // ~9 m², une petite chambre courante
+            Furniture(r, "Lit", new Vector3(-1.05f, 0.25f, 0.4f), new Vector3(1.0f, 0.5f, 2.0f), 0);
+            Furniture(r, "Bureau", new Vector3(1.1f, 0.37f, 1.1f), new Vector3(0.9f, 0.74f, 0.6f), 0);
+            Furniture(r, "Armoire", new Vector3(1.3f, 1.0f, -0.6f), new Vector3(0.55f, 2.0f, 1.0f), 0);
+            Door(r, new Vector3(0.5f, 1.0f, -1.45f), 0.8f, 2.0f, 0);
             return r;
         }
 

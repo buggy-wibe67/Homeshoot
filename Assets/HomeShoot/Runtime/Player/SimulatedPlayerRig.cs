@@ -57,6 +57,8 @@ namespace HomeShoot.Player
             _aim = new GameObject("AimHand").transform;
             _aim.SetParent(_head, false);
             _aim.localPosition = new Vector3(0.18f, -0.22f, 0.32f);
+            // l'arme vise le centre de l'écran à 3 m : le tir part de la « main » mais touche ce qu'on regarde
+            _aim.localRotation = Quaternion.LookRotation(new Vector3(0f, 0f, 3f) - _aim.localPosition, Vector3.up);
 
             _off = new GameObject("OffHand").transform;
             _off.SetParent(_head, false);

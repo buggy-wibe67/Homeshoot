@@ -34,6 +34,7 @@ namespace UnityEngine
         public static Vector2 Min(Vector2 a, Vector2 b) => new Vector2(Math.Min(a.x, b.x), Math.Min(a.y, b.y));
         public static Vector2 Max(Vector2 a, Vector2 b) => new Vector2(Math.Max(a.x, b.x), Math.Max(a.y, b.y));
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = Mathf.Clamp01(t); return a + (b - a) * t; }
+        public static Vector2 MoveTowards(Vector2 c, Vector2 t, float d) { var v = t - c; float m = v.magnitude; return m <= d || m == 0 ? t : c + v / m * d; }
         public static Vector2 ClampMagnitude(Vector2 v, float max) => v.sqrMagnitude > max * max ? v.normalized * max : v;
         public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0);
         public override string ToString() => $"({x:0.00}, {y:0.00})";
@@ -68,6 +69,7 @@ namespace UnityEngine
         public static Vector3 left => new Vector3(-1, 0, 0);
         public float sqrMagnitude => x * x + y * y + z * z;
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        public void Normalize() { float m = magnitude; if (m > 1e-5f) { x /= m; y /= m; z /= m; } else { x = y = z = 0; } }
         public Vector3 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -154,6 +156,7 @@ namespace UnityEngine
     public static class Mathf
     {
         public const float PI = (float)Math.PI;
+        public static float Floor(float f) => (float)Math.Floor(f);
         public const float Deg2Rad = PI / 180f;
         public const float Rad2Deg = 180f / PI;
         public const float Infinity = float.PositiveInfinity;
@@ -272,6 +275,7 @@ namespace UnityEngine
         public static Vector2 insideUnitCircle { get { var a = value * Mathf.PI * 2; var r = Mathf.Sqrt(value); return new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); } }
         public static Vector3 onUnitSphere => new Vector3(Range(-1f, 1f), Range(-1f, 1f), Range(-1f, 1f)).normalized;
         public static Vector3 insideUnitSphere => onUnitSphere * value;
+        public static Quaternion rotation => Quaternion.Euler(Range(0f, 360f), Range(0f, 360f), Range(0f, 360f));
     }
 
     public static class PlayerPrefs
@@ -284,6 +288,8 @@ namespace UnityEngine
         public static string GetString(string k, string d) => D.TryGetValue(k, out var v) ? (string)v : d;
         public static void SetString(string k, string v) => D[k] = v;
         public static void DeleteAll() => D.Clear();
+        public static void DeleteKey(string k) => D.Remove(k);
+        public static bool HasKey(string k) => D.ContainsKey(k);
         public static void Save() { }
     }
 
@@ -351,6 +357,9 @@ namespace UnityEngine
         public void LookAt(Vector3 p) { }
         public void Rotate(Vector3 axis, float angle, Space s) { }
         public void Rotate(float x, float y, float z, Space s) { }
+        public void Rotate(float x, float y, float z) { }
+        public void Rotate(Vector3 eulers, Space s) { }
+        public void Rotate(Vector3 eulers) { }
         public IEnumerator GetEnumerator() { yield break; }
     }
     public enum Space { World, Self }
