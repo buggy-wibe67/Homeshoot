@@ -32,7 +32,8 @@ variant() { # suffixe, defines communs
   proj "Stubs$s" "$d" "<Compile Include=\"$HERE/UnityStubs.cs\" /><Compile Include=\"$HERE/MetaStubs.cs\" /><Compile Include=\"$HERE/EditorStubs.cs\" />" ""
   proj "Runtime$s" "$d" "<Compile Include=\"$A/Runtime/**/*.cs\" />" "<ProjectReference Include=\"../Stubs$s/Stubs$s.csproj\" />"
   proj "Quest$s" "$d" "<Compile Include=\"$A/Quest/**/*.cs\" />" "<ProjectReference Include=\"../Stubs$s/Stubs$s.csproj\" /><ProjectReference Include=\"../Runtime$s/Runtime$s.csproj\" />"
-  proj "Editor$s" "$d;UNITY_EDITOR" "<Compile Include=\"$A/Editor/**/*.cs\" />" "<ProjectReference Include=\"../Stubs$s/Stubs$s.csproj\" /><ProjectReference Include=\"../Runtime$s/Runtime$s.csproj\" /><ProjectReference Include=\"../Quest$s/Quest$s.csproj\" />"
+  # HomeShootSetup.cs dépend de URP et XR Management (paquets réels) : vérifié seulement dans Unity.
+  proj "Editor$s" "$d;UNITY_EDITOR" "<Compile Include=\"$A/Editor/**/*.cs\" Exclude=\"$A/Editor/HomeShootSetup.cs\" />" "<ProjectReference Include=\"../Stubs$s/Stubs$s.csproj\" /><ProjectReference Include=\"../Runtime$s/Runtime$s.csproj\" /><ProjectReference Include=\"../Quest$s/Quest$s.csproj\" />"
   echo "== Compilation [$d]"
   for p in Runtime Quest Editor; do dotnet build "$WORK/$p$s/$p$s.csproj" -nologo -v q -clp:NoSummary 2>&1 | grep -E "error|warning CS" | sed "s|$ROOT/||; s| \[.*||" | sort -u || true; done
   for p in Runtime Quest Editor; do dotnet build "$WORK/$p$s/$p$s.csproj" -nologo -v q > /dev/null 2>&1 || { echo "ÉCHEC : $p [$d]"; exit 1; }; done
