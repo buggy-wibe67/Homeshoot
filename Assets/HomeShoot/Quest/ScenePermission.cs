@@ -7,7 +7,7 @@ using System;
 using UnityEngine.Android;
 #endif
 
-namespace HomeShoot.Room
+namespace HomeShoot.Quest
 {
     public static class ScenePermission
     {

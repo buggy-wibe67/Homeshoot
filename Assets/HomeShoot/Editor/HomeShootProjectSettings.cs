@@ -39,7 +39,7 @@ namespace HomeShoot.EditorTools
                 "Ensuite :\n" +
                 "1. Edit > Project Settings > XR Plug-in Management > onglet Android : cocher OpenXR, groupe « Meta XR ».\n" +
                 "2. Project Setup Tool de Meta (menu Meta > Tools, ou Window > Meta selon la version) : Fix All puis Apply All.\n" +
-                "3. HomeShoot > 2. Créer la scène Étape 1.",
+                "3. HomeShoot > 2. Créer la scène.",
                 "OK");
         }
     }

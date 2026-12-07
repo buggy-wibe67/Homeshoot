@@ -1,56 +1,79 @@
-// HomeShoot — création automatique de la scène de l'étape 1.
-// Menu : HomeShoot > 2. Créer la scène Étape 1
-// Crée : OVRCameraRig (passthrough activé), OVRPassthroughLayer, MRUK (chargement manuel),
-// un EffectMesh coloré par catégorie de surface, le contrôleur de configuration, la pause
-// de sécurité et le HUD de diagnostic. Enregistre la scène et l'ajoute aux scènes du build.
-#if HOMESHOOT_META
+// HomeShoot — création automatique de la scène unique du jeu (simulation + Quest).
+// Menu : HomeShoot > 2. Créer la scène
+//   HomeShoot              HomeShootBootstrap (choix explicite Auto / Quest / Simulation)
+//   QuestRig (inactif)     OVRCameraRig + passthrough + EnvironmentDepthManager — activé seulement en mode Quest
+//   MRUK                   chargement des pièces (casque ou pièce d'exemple), sans chargement automatique
 using System.IO;
 using System.Linq;
-using HomeShoot.Diagnostics;
-using HomeShoot.Room;
-using HomeShoot.Safety;
-using HomeShoot.Setup;
-using Meta.XR.MRUtilityKit;
+using HomeShoot.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
-using L = Meta.XR.MRUtilityKit.MRUKAnchor.SceneLabels;
+#if HOMESHOOT_META
+using Meta.XR.EnvironmentDepth;
+using Meta.XR.MRUtilityKit;
+#endif
 
 namespace HomeShoot.EditorTools
 {
     public static class HomeShootSceneBuilder
     {
-        const string Root = "Assets/HomeShoot";
-        const string ScenePath = Root + "/Scenes/Step1_RoomScan.unity";
-        const string MaterialDir = Root + "/Materials";
+        public const string ScenePath = "Assets/HomeShoot/Scenes/HomeShoot.unity";
 
-        [MenuItem("HomeShoot/2. Créer la scène Étape 1", priority = 2)]
-        public static void Build()
+        [MenuItem("HomeShoot/2. Créer la scène", priority = 2)]
+        public static void BuildMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var report = Build();
+            EditorUtility.DisplayDialog("HomeShoot — scène créée", report, "OK");
+        }
 
-            var rigPrefab = FindPrefab("OVRCameraRig");
-            if (rigPrefab == null)
-            {
-                EditorUtility.DisplayDialog("HomeShoot", "Prefab OVRCameraRig introuvable. Le paquet Meta XR Core SDK est-il installé ?", "OK");
-                return;
-            }
-
+        /// <summary>Construit la scène ; renvoie un compte rendu. Utilisable en ligne de commande.</summary>
+        public static string Build()
+        {
+            var palette = HomeShootAssets.CreateOrUpdate();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            RenderSettings.skybox = null; // le passthrough doit rester visible derrière le contenu virtuel
+            RenderSettings.skybox = null; // indispensable pour voir le passthrough derrière le contenu virtuel
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.8f, 0.8f, 0.8f);
+            RenderSettings.ambientLight = new Color(0.75f, 0.75f, 0.78f);
 
-            // Lumière simple pour les futurs robots.
             var light = new GameObject("Directional Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.shadows = LightShadows.None;
-            light.transform.rotation = Quaternion.Euler(50, -30, 0);
+            light.intensity = 1.1f;
+            light.transform.rotation = Quaternion.Euler(55, -35, 0);
 
-            // --- Caméra + passthrough
-            var rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab, scene);
+            var bootGo = new GameObject("HomeShoot");
+            var boot = bootGo.AddComponent<HomeShootBootstrap>();
+            boot.palette = palette;
+            boot.platformMode = PlatformMode.Auto;
+
+            string report = "Scène : " + ScenePath + "\nMode : Auto (Quest sur casque, simulation dans l'éditeur).\n";
+#if HOMESHOOT_META
+            report += BuildQuestPart(boot);
+#else
+            report += "\nPaquets Meta absents : seule la simulation est disponible. Installez-les puis relancez ce menu.\n";
+#endif
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+            Selection.activeGameObject = bootGo;
+            Debug.Log("[HomeShoot][Editor] " + report.Replace("\n", " | "));
+            return report;
+        }
+
+#if HOMESHOOT_META
+        static string BuildQuestPart(HomeShootBootstrap boot)
+        {
+            var rigPrefab = FindPrefab("OVRCameraRig");
+            if (rigPrefab == null) return "\nERREUR : prefab OVRCameraRig introuvable (Meta XR Core SDK installé ?).\n";
+
+            var root = new GameObject("QuestRig");
+            var rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab);
+            rig.transform.SetParent(root.transform, false);
             rig.name = "OVRCameraRig";
             var manager = rig.GetComponent<OVRManager>();
             if (manager == null) manager = rig.AddComponent<OVRManager>();
@@ -59,12 +82,20 @@ namespace HomeShoot.EditorTools
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = Color.clear; // alpha 0 : le passthrough apparaît derrière
+                cam.nearClipPlane = 0.05f;
             }
 
-            new GameObject("Passthrough").AddComponent<OVRPassthroughLayer>();
-            // Valeur par défaut documentée : placement Underlay (sous le contenu virtuel).
+            var pt = new GameObject("Passthrough");
+            pt.transform.SetParent(root.transform, false);
+            pt.AddComponent<OVRPassthroughLayer>(); // placement par défaut : Underlay
 
-            // --- MRUK : on charge la pièce nous-mêmes après l'explication des autorisations.
+            var depth = new GameObject("EnvironmentDepth");
+            depth.transform.SetParent(root.transform, false);
+            depth.AddComponent<EnvironmentDepthManager>();
+
+            root.SetActive(false); // activé par QuestPlatform uniquement en mode Quest
+            boot.questRigRoot = root;
+
             var mrukGo = new GameObject("MRUK");
             var mruk = mrukGo.AddComponent<MRUK>();
             if (mruk.SceneSettings != null)
@@ -72,89 +103,18 @@ namespace HomeShoot.EditorTools
                 mruk.SceneSettings.DataSource = MRUK.SceneDataSource.Device;
                 mruk.SceneSettings.LoadSceneOnStartup = false;
             }
-            else
-            {
-                Debug.LogWarning("[HomeShoot] MRUK.SceneSettings est nul : désactivez « Load Scene On Startup » à la main sur le composant MRUK.");
-            }
 
-            // --- Visualisation des surfaces
-            var visGo = new GameObject("RoomVisualization");
-            var vis = visGo.AddComponent<RoomVisualizer>();
-            vis.floorMesh = MakeEffectMesh(visGo.transform, "Floor", L.FLOOR, new Color(0.3f, 1f, 0.3f, 0.25f), 0);
-            vis.wallMesh = MakeEffectMesh(visGo.transform, "Walls", RoomModelBuilder.WallLabels, new Color(0.35f, 0.6f, 1f, 0.18f), RoomModelBuilder.OpeningLabels);
-            vis.ceilingMesh = MakeEffectMesh(visGo.transform, "Ceiling", L.CEILING, new Color(0.8f, 0.8f, 0.8f, 0.08f), 0);
-            vis.openingMesh = MakeEffectMesh(visGo.transform, "Openings", RoomModelBuilder.OpeningLabels, new Color(1f, 0.25f, 0.25f, 0.35f), 0);
-            vis.furnitureMesh = MakeEffectMesh(visGo.transform, "Furniture", RoomModelBuilder.FurnitureLabels, new Color(1f, 0.6f, 0.2f, 0.35f), 0);
-            vis.unknownMesh = MakeEffectMesh(visGo.transform, "Unknown", L.UNKNOWN, new Color(1f, 0.35f, 1f, 0.35f), 0);
+            var sample = AssetDatabase.FindAssets("t:Prefab", new[] { "Packages/com.meta.xr.mrutilitykit" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .FirstOrDefault(p => p.Contains("/Rooms/") || Path.GetFileName(p).StartsWith("Bedroom") || Path.GetFileName(p).StartsWith("LivingRoom"));
+            if (sample != null) boot.mrukSampleRoomPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(sample);
 
-            // --- Logique
-            var game = new GameObject("HomeShoot");
-            var safety = game.AddComponent<SafetyPauseMonitor>();
-            var hud = game.AddComponent<PerfHud>();
-            var flow = game.AddComponent<SetupFlowController>();
-            flow.visualizer = vis;
-            flow.safety = safety;
-            flow.perfHud = hud;
-
-            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuild(ScenePath);
-            Selection.activeGameObject = rig;
-
-            EditorUtility.DisplayDialog("HomeShoot — scène créée",
-                "Scène enregistrée : " + ScenePath + "\n\n" +
-                "À vérifier à la main sur OVRCameraRig > OVRManager :\n" +
-                "• Quest Features > Passthrough Support = Required\n" +
-                "• Quest Features > Scene Support = Required\n" +
-                "• Permission Requests On Startup > Scene : DÉCOCHÉ (le jeu la demande après explication)\n" +
-                "• Insight Passthrough > Enable Passthrough : coché\n\n" +
-                "Puis : Meta > Tools > Update AndroidManifest.xml, et Project Setup Tool.",
-                "OK");
-        }
-
-        static EffectMesh MakeEffectMesh(Transform parent, string name, L labels, Color color, L cutHoles)
-        {
-            var go = new GameObject("EffectMesh " + name);
-            go.transform.SetParent(parent, false);
-            var em = go.AddComponent<EffectMesh>();
-            em.SpawnOnStart = MRUK.RoomFilter.None; // créé par RoomVisualizer après chargement
-            em.Labels = labels;
-            em.CutHoles = cutHoles;
-            em.Colliders = true; // servira aux collisions des tirs (étapes 5-6)
-            em.MeshMaterial = GetOrCreateMaterial("Surface_" + name, color);
-            return em;
-        }
-
-        /// <summary>Matériau URP Unlit transparent, double face, sans asset externe.</summary>
-        static Material GetOrCreateMaterial(string name, Color color)
-        {
-            Directory.CreateDirectory(MaterialDir);
-            string path = $"{MaterialDir}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Unlit");
-                if (shader == null)
-                {
-                    Debug.LogError("[HomeShoot] Shader URP Unlit introuvable : le projet utilise-t-il URP ?");
-                    shader = Shader.Find("Unlit/Color");
-                }
-                mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetColor("_BaseColor", color);
-            mat.SetFloat("_Surface", 1f);          // Transparent
-            mat.SetFloat("_Blend", 0f);            // Alpha
-            mat.SetFloat("_Cull", 0f);             // double face
-            mat.SetFloat("_ZWrite", 0f);
-            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent;
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssets();
-            return mat;
+            return "\nRacine Quest créée (inactive en simulation).\n" +
+                   (sample != null ? "Pièce d'exemple MRUK : " + Path.GetFileName(sample) + "\n" : "Aucune pièce d'exemple MRUK trouvée : glissez un prefab de pièce dans HomeShootBootstrap si besoin.\n") +
+                   "\nÀ vérifier sur OVRCameraRig > OVRManager :\n" +
+                   "• Passthrough Support = Required, Scene Support = Required\n" +
+                   "• Permission Requests On Startup > Scene : DÉCOCHÉ\n" +
+                   "Puis Meta > Tools > Update AndroidManifest.xml et le Project Setup Tool.\n";
         }
 
         static GameObject FindPrefab(string name)
@@ -165,13 +125,6 @@ namespace HomeShoot.EditorTools
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>)
                 .FirstOrDefault(g => g != null);
         }
-
-        static void AddToBuild(string path)
-        {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
-        }
+#endif
     }
 }
-#endif
