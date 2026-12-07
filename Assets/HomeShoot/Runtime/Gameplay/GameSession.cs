@@ -66,6 +66,8 @@ namespace HomeShoot.Gameplay
         public bool IsTutorial => Tutorial != null;
         public bool NewRecord { get; private set; }
         public float StartedAt { get; private set; }
+        public int AliveEnemies => _ctx == null ? 0 : AliveCount();
+        public int ActiveProjectiles => _projectiles.ActiveCount;
 
         /// <summary>Partie terminée : true = victoire.</summary>
         public event Action<bool> Finished;

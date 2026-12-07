@@ -18,10 +18,12 @@ namespace UnityEditor
         public static void SetUseDefaultGraphicsAPIs(BuildTarget t, bool b) { }
         public static void SetGraphicsAPIs(BuildTarget t, UnityEngine.Rendering.GraphicsDeviceType[] a) { }
         public static string GetScriptingDefineSymbols(Build.NamedBuildTarget t) => "";
+        public static ScriptingImplementation GetScriptingBackend(Build.NamedBuildTarget t) => ScriptingImplementation.IL2CPP;
         public static void SetScriptingDefineSymbols(Build.NamedBuildTarget t, string s) { }
         public static class Android { public static AndroidArchitecture targetArchitectures; public static int bundleVersionCode; }
     }
-    public static class EditorUtility { public static bool DisplayDialog(string a, string b, string c) => true; public static void SetDirty(UnityEngine.Object o) { } }
+    public static class EditorUtility { public static bool DisplayDialog(string a, string b, string c) => true; public static void SetDirty(UnityEngine.Object o) { } public static void RevealInFinder(string p) { } }
+    public static class EditorUserBuildSettings { public static BuildTarget activeBuildTarget; }
     public static class EditorApplication { public delegate void CallbackFunction(); public static CallbackFunction delayCall; public static void Exit(int code) { } }
     public static class AssetDatabase
     {
@@ -65,6 +67,8 @@ namespace UnityEditor
             public static bool SaveCurrentModifiedScenesIfUserWantsTo() => true;
             public static UnityEngine.SceneManagement.Scene NewScene(NewSceneSetup s, NewSceneMode m) => default;
             public static bool SaveScene(UnityEngine.SceneManagement.Scene s, string p) => true;
+            public static bool SaveScene(UnityEngine.SceneManagement.Scene s) => true;
+            public static bool MarkSceneDirty(UnityEngine.SceneManagement.Scene s) => true;
             public static UnityEngine.SceneManagement.Scene OpenScene(string p) => default;
         }
     }

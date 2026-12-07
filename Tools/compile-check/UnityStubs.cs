@@ -327,6 +327,7 @@ namespace UnityEngine
         public static void Destroy(Object o, float t) { }
         public static void DestroyImmediate(Object o) { }
         public static T Instantiate<T>(T o) where T : Object => o;
+        public static T FindFirstObjectByType<T>() where T : Object => default;
         public static implicit operator bool(Object o) => !ReferenceEquals(o, null);
     }
 
@@ -370,6 +371,7 @@ namespace UnityEngine
     {
         public GameObject() { }
         public GameObject(string n) { }
+        public UnityEngine.SceneManagement.Scene scene => default;
         public GameObject(string n, params Type[] t) { }
         public Transform transform => null;
         public string tag;
@@ -538,7 +540,7 @@ namespace UnityEngine
     }
 }
 
-namespace UnityEngine.SceneManagement { public struct Scene { } }
+namespace UnityEngine.SceneManagement { public struct Scene { public string path; public string name; } }
 
 namespace UnityEngine.InputSystem
 {

@@ -6,6 +6,7 @@ Jeu de tir solo en réalité mixte pour **Meta Quest 3**, qui tourne entièremen
 - [Installation du projet, réglages, scène automatique](Docs/ETAPE1.md)
 - [Mode simulation (clavier/souris), pièces fictives, zone jouable](Docs/SIMULATION.md)
 - [Le jeu : règles, ennemis, score, difficulté, commandes](Docs/JEU.md)
+- **[Essais de Noël sur Quest 3 : build APK, installation, parcours d'essai, liste de vérification](Docs/NOEL.md)**
 
 Deux plateformes coexistent, choisies explicitement sur l'objet `HomeShoot` de la scène : **Simulation** (éditeur, clavier et souris, 3 pièces fictives ou pièce d'exemple MRUK) et **Quest** (passthrough, données de scène MRUK, manettes Touch).
 
