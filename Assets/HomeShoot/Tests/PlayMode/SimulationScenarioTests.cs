@@ -14,6 +14,7 @@ using HomeShoot.Room;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 
 namespace HomeShoot.Tests
