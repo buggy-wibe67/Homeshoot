@@ -39,7 +39,10 @@ namespace HomeShoot.Tests
         {
             if (_root != null) Object.DestroyImmediate(_root);
             foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (go != null && go.transform.parent == null && go.scene.IsValid()) Object.DestroyImmediate(go);
+                // L'objet caché « MRUKGlobalContext » du paquet MRUK se recrée et journalise une erreur s'il est
+                // détruit (MRUKGlobalContext.cs:47-58, com.meta.xr.mrutilitykit 210.0.0) : on le laisse en place.
+                if (go != null && go.transform.parent == null && go.scene.IsValid() && go.name != "MRUKGlobalContext")
+                    Object.DestroyImmediate(go);
             Time.timeScale = 1f;
             PlayerPrefs.DeleteAll();
             base.TearDown();
@@ -61,6 +64,17 @@ namespace HomeShoot.Tests
             _rig = ((SimulationPlatform)boot.Platform).SimRig;
             yield return null;
             Assert.AreEqual(FlowState.Intro, _flow.State);
+        }
+
+        /// <summary>
+        /// Valide l'intro puis, comme sur Quest, l'écran d'explication de l'autorisation « données spatiales » :
+        /// la source simulée exige l'autorisation (SimulatedRoomSource.RequiresPermission) et ne l'accorde
+        /// qu'après RequestPermission, donc l'intro mène d'abord à PermissionExplain.
+        /// </summary>
+        IEnumerator PassIntroAndGrantPermission()
+        {
+            yield return Tap(_kb.enterKey);
+            if (_flow.State == FlowState.PermissionExplain) yield return Tap(_kb.enterKey);
         }
 
         IEnumerator Tap(KeyControl key)
@@ -105,7 +119,7 @@ namespace HomeShoot.Tests
         IEnumerator ReachMainMenu(SimulatedRoomPreset preset)
         {
             yield return Boot(preset);
-            yield return Tap(_kb.enterKey);
+            yield return PassIntroAndGrantPermission();
             yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "pièce chargée et affichée");
             Assert.IsTrue(_flow.Room.HasFloor, "La pièce simulée doit avoir un sol");
             Assert.Greater(_flow.Room.Walls.Count, 3, "La pièce simulée doit avoir des murs");
@@ -164,7 +178,7 @@ namespace HomeShoot.Tests
         public IEnumerator NoRoomData_And_PermissionDenied_LeadToFallbacks()
         {
             yield return Boot(SimulatedRoomPreset.LivingRoom, SimulationScenario.NoRoomData);
-            yield return Tap(_kb.enterKey);
+            yield return PassIntroAndGrantPermission();
             yield return WaitFor(() => _flow.State == FlowState.NoRoomData, 10f, "écran « aucune pièce »");
             yield return Tap(_kb.backspaceKey);
             Assert.AreEqual(FlowState.ArenaSetup, _flow.State, "B doit proposer l'arène manuelle");
@@ -181,15 +195,31 @@ namespace HomeShoot.Tests
         public IEnumerator Movement_IsBlockedByWalls_AndForbiddenZoneIsSaved()
         {
             yield return Boot(SimulatedRoomPreset.LivingRoom);
-            yield return Tap(_kb.enterKey);
+            yield return PassIntroAndGrantPermission();
             yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "pièce chargée");
             yield return Tap(_kb.enterKey);
             Assert.AreEqual(FlowState.PlayAreaSetup, _flow.State);
 
-            // Zone interdite : viser le sol devant soi et cliquer.
+            // Zone interdite : viser un point du sol dégagé et cliquer. Dans le salon simulé, la table basse est juste
+            // devant le point de départ : on cherche autour du joueur une direction où la main qui vise touche le sol
+            // en premier (comme le ferait un joueur qui regarde un coin libre).
+            bool aimedAtFloor = false;
             var head = _rig.Head;
-            LookAt(head.position + head.forward * 1.2f + Vector3.down * 1.5f);
-            yield return null;
+            var feet = new Vector3(head.position.x, _flow.Room.FloorY, head.position.z);
+            for (int i = 0; i < 16 && !aimedAtFloor; i++)
+            {
+                var dir = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+                foreach (float dist in new[] { 1.2f, 0.8f, 1.6f })
+                {
+                    LookAt(feet + dir * dist);
+                    yield return null; // applique la pose (la main suit la tête)
+                    var aim = _rig.AimHand;
+                    if (Physics.Raycast(new Ray(aim.position, aim.forward), out var h, 10f, ~0, QueryTriggerInteraction.Ignore)
+                        && h.collider.GetComponent<RoomSurface>() is RoomSurface surf && surf.Kind == SurfaceKind.Floor)
+                    { aimedAtFloor = true; break; }
+                }
+            }
+            Assert.IsTrue(aimedAtFloor, "Aucun point du sol dégagé visible autour du joueur");
             yield return Click();
             yield return Tap(_kb.enterKey);
             if (_flow.State != FlowState.MainMenu) { yield return Tap(_kb.yKey); yield return Tap(_kb.enterKey); }
@@ -200,7 +230,27 @@ namespace HomeShoot.Tests
             // Déplacements : marcher longtemps vers l'avant ne doit jamais faire sortir de la pièce.
             yield return SelectMainMenuItem(0);
             Assert.AreEqual(FlowState.Playing, _flow.State);
+            // Se tourner vers un passage libre : au départ du salon simulé, la table basse est collée au joueur
+            // (marge de 0,15 m de GameFlow.MoveFilter), et la visée de la zone interdite a pu laisser le regard vers elle.
             var start = _rig.transform.position;
+            bool freeWay = false;
+            for (int i = 0; i < 16 && !freeWay; i++)
+            {
+                float yaw = i * 22.5f;
+                var dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                freeWay = true;
+                for (float d = 0.1f; d <= 0.6f && freeWay; d += 0.1f)
+                {
+                    var q = start + dir * d;
+                    var q2 = new Vector2(q.x, q.z);
+                    freeWay = _flow.Room.ContainsFloorPoint(q2)
+                              && Geometry2D.DistanceToPolygonEdge(q2, _flow.Room.FloorPolygon) >= 0.15f
+                              && !_flow.Room.IsInsideObstacle(new Vector3(q.x, _flow.Room.FloorY + 0.3f, q.z), 0.15f);
+                }
+                if (freeWay) { YawField.SetValue(_rig, yaw); PitchField.SetValue(_rig, 0f); }
+            }
+            Assert.IsTrue(freeWay, "Aucun passage libre autour du joueur");
+            yield return null;
             Press(_kb.wKey);
             yield return new WaitForSeconds(4f);
             Release(_kb.wKey);
@@ -243,8 +293,9 @@ namespace HomeShoot.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator Match_EnemiesWavesShootingPauseAndGameOver()
         {
-            yield return ReachMainMenu(SimulatedRoomPreset.LivingRoom);
+            // Tutoriel déjà fait AVANT de construire le menu : sinon le menu présélectionne encore le tutoriel.
             GameSettings.TutorialDone = true;
+            yield return ReachMainMenu(SimulatedRoomPreset.LivingRoom);
             yield return SelectMainMenuItem(0);
             Assert.AreEqual(FlowState.Playing, _flow.State);
             var s = _flow.Session;
