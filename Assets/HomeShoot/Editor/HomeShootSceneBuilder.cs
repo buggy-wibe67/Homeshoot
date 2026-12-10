@@ -29,6 +29,16 @@ namespace HomeShoot.EditorTools
             EditorUtility.DisplayDialog("HomeShoot — scène créée", report, "OK");
         }
 
+        /// <summary>
+        /// Point d'entrée pour -executeMethod :
+        ///   Unity -batchmode -quit -projectPath &lt;dépôt&gt; -buildTarget Android -executeMethod HomeShoot.EditorTools.HomeShootSceneBuilder.BuildCli
+        /// </summary>
+        public static void BuildCli()
+        {
+            Debug.Log("[HomeShoot][Scene]\n" + Build());
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Construit la scène ; renvoie un compte rendu. Utilisable en ligne de commande.</summary>
         public static string Build()
         {
