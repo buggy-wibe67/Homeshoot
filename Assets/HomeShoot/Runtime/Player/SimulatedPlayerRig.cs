@@ -116,8 +116,14 @@ namespace HomeShoot.Player
             transform.position = new Vector3(p.x, _floorY, p.z);
             _head.localPosition = new Vector3(0, _currentEye, 0);
             _head.rotation = Quaternion.Euler(_pitch, _yaw, 0);
-            // L'arme vise le point au centre de l'écran à 8 m (convergence).
-            var target = _head.position + _head.forward * 8f;
+            // L'arme vise ce qui est au centre de l'écran : le premier obstacle touché par le regard, sinon un point
+            // à 8 m. Une convergence fixe à 8 m décalait le tir de ~20 cm à 1-2 m (la main est en bas à droite) :
+            // une cible proche sous le réticule n'était jamais touchée en simulation.
+            float aimDistance = 8f;
+            if (Physics.Raycast(new Ray(_head.position, _head.forward), out var look, 8f, ~0, QueryTriggerInteraction.Ignore)
+                && look.distance > 0.3f)
+                aimDistance = look.distance;
+            var target = _head.position + _head.forward * aimDistance;
             _aim.rotation = Quaternion.LookRotation(target - _aim.position, _head.up);
         }
 
