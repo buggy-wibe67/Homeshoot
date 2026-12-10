@@ -4,7 +4,10 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/HomeShoot/Scenes/HomeShoot.unity
+    guid: f15acbfc8d615edaa8a74d233c70187e
   m_configObjects:
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 8af5b35a33e3ae3678b128d0bdcbadb8, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 629ae7fbbebae5914877d41beef2db0a, type: 2}
