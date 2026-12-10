@@ -45,6 +45,10 @@ namespace HomeShoot.PlayArea
         public readonly float FloorY;
         readonly CellState[] _cells;
 
+        /// <summary>Zones interdites utilisées pour construire la grille (elles excluent aussi les drones).</summary>
+        public IReadOnlyList<ForbiddenZone> Zones { get; private set; }
+        public bool InForbiddenZone(Vector2 p) => InForbidden(Zones, p);
+
         public const float DefaultCellSize = 0.25f;
         public const float WallMargin = 0.35f;
         public const float ObstacleMargin = 0.2f;
@@ -64,6 +68,7 @@ namespace HomeShoot.PlayArea
             int w = Math.Max(1, Mathf.CeilToInt((max.x - min.x) / cellSize));
             int h = Math.Max(1, Mathf.CeilToInt((max.y - min.y) / cellSize));
             var g = new PlayAreaGrid(min, w, h, cellSize, room.FloorY);
+            g.Zones = zones != null ? new List<ForbiddenZone>(zones) : new List<ForbiddenZone>();
 
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)

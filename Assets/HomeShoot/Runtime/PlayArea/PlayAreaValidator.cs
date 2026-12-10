@@ -34,7 +34,6 @@ namespace HomeShoot.PlayArea
     public static class PlayAreaValidator
     {
         public const float MinRoomScaleArea = 4.0f;
-        public const float MinStationarySpawnArea = 1.5f;
 
         public static PlayAreaReport Validate(RoomModel room, PlayAreaGrid grid, SpawnPlanner planner, Vector2 playerPos)
         {
@@ -53,8 +52,13 @@ namespace HomeShoot.PlayArea
                 r.Errors.Add("Vous n'êtes pas dans la zone praticable : placez-vous sur un sol dégagé.");
             if (planner.ReachableCellCount == 0)
                 r.Errors.Add("Aucune zone praticable autour de vous.");
-            if (r.SpawnArea < MinStationarySpawnArea)
-                r.Errors.Add("Pas assez de sol dégagé pour faire apparaître des robots. Retirez des zones interdites ou agrandissez l'arène.");
+            if (!planner.GroundSpawnAvailable)
+            {
+                if (planner.AirSpawnArea >= SpawnPlanner.MinAirSpawnArea)
+                    r.Warnings.Add("Peu de sol dégagé : les robots sont remplacés par des drones volants, qui peuvent apparaître plus près (1 m minimum).");
+                else
+                    r.Errors.Add("Pas assez de place pour faire apparaître des ennemis. Retirez des zones interdites ou agrandissez l'arène.");
+            }
 
             if (planner.Style == PlayStyle.RoomScale && r.WalkableArea < MinRoomScaleArea)
                 r.Warnings.Add("Espace réduit : le mode « sur place » est conseillé.");

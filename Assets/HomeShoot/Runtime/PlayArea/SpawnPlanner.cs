@@ -42,6 +42,7 @@ namespace HomeShoot.PlayArea
         readonly System.Random _rng;
         HashSet<Vector2Int> _reachable;
         List<Vector2Int> _spawnCells;
+        List<Vector2Int> _airCells;
         List<WallPortalSpot> _portalSpots;
 
         public SpawnPlanner(PlayAreaGrid grid, RoomModel room, PlayStyle style, Vector2 anchor, int seed = 12345)
@@ -66,18 +67,44 @@ namespace HomeShoot.PlayArea
                 _spawnCells.Add(c);
             }
             _spawnCells.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x)); // ordre déterministe
+
+            // Colonnes d'air pour les drones : au-dessus du sol libre ou des meubles (pas des zones interdites),
+            // loin des murs. Elles gardent la pièce jouable quand le sol libre manque (petite chambre).
+            _airCells = new List<Vector2Int>();
+            for (int y = 0; y < Grid.Height; y++)
+            for (int x = 0; x < Grid.Width; x++)
+            {
+                var st = Grid.Get(x, y);
+                if (st == CellState.Outside || st == CellState.Forbidden) continue;
+                var p = Grid.CellCenter(x, y);
+                if (Geometry2D.DistanceToPolygonEdge(p, Room.FloorPolygon) < AirWallMargin) continue;
+                if (Grid.InForbiddenZone(p)) continue; // aussi sous un meuble : la zone a été interdite exprès
+                if (Style == PlayStyle.Stationary && (p - Anchor).magnitude < MinAirDistance) continue;
+                _airCells.Add(new Vector2Int(x, y));
+            }
             _portalSpots = ComputePortalSpots();
         }
 
         public int ReachableCellCount => _reachable.Count;
         public int SpawnCellCount => _spawnCells.Count;
+        public int AirCellCount => _airCells.Count;
+        public float GroundSpawnArea => _spawnCells.Count * Grid.CellArea;
+        public float AirSpawnArea => _airCells.Count * Grid.CellArea;
+
+        /// <summary>Assez de sol libre pour faire apparaître des robots ; sinon le jeu passe aux drones.</summary>
+        public bool GroundSpawnAvailable => GroundSpawnArea >= MinGroundSpawnArea;
+        public const float MinGroundSpawnArea = 1.5f;
+        public const float MinAirSpawnArea = 0.75f;
+        const float AirWallMargin = 0.45f;
+        /// <summary>Distance minimale absolue drone/joueur à l'apparition (petites pièces).</summary>
+        public const float MinAirDistance = 1.0f;
         public IReadOnlyList<WallPortalSpot> PortalSpots => _portalSpots;
         public bool IsReachable(Vector2Int c) => _reachable.Contains(c);
 
         /// <summary>Nombre maximal d'ennemis simultanés selon l'espace réellement utilisable.</summary>
         public int MaxConcurrentEnemies()
         {
-            float area = SpawnCellCount * Grid.CellArea;
+            float area = GroundSpawnAvailable ? GroundSpawnArea : AirSpawnArea * 0.6f;
             int n = Mathf.RoundToInt(area / 2.5f);
             return Style == PlayStyle.Stationary ? Mathf.Clamp(n, 2, 5) : Mathf.Clamp(n, 2, 8);
         }
@@ -112,15 +139,53 @@ namespace HomeShoot.PlayArea
             return false;
         }
 
-        /// <summary>Position de vol pour un drone : dans la pièce, hors meubles, sous le plafond.</summary>
+        /// <summary>
+        /// Poste de tir pour un robot : cellule libre et atteignable, à bonne distance du joueur, pas trop loin
+        /// du robot (il se déplace un peu à chaque fois), avec une ligne dégagée au sol vers le joueur.
+        /// </summary>
+        public bool TryFiringSpot(Vector2 player, Vector2 from, out Vector2 spot, float maxTravel = 2.5f)
+        {
+            spot = default;
+            if (_spawnCells.Count == 0) return false;
+            float minD = Style == PlayStyle.Stationary ? StationaryRadius + 0.9f : 1.5f;
+            const float maxD = 4.5f;
+            bool haveFallback = false;
+            Vector2 fallback = default;
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                var p = Grid.CellCenter(_spawnCells[_rng.Next(_spawnCells.Count)]);
+                float d = (p - player).magnitude;
+                if (d < minD || d > maxD) continue;
+                if ((p - from).magnitude > maxTravel) { if (!haveFallback) { fallback = p; haveFallback = true; } continue; }
+                if (!Grid.HasClearLine(p, Vector2.MoveTowards(p, player, d - 0.6f))) continue;
+                spot = p;
+                return true;
+            }
+            if (haveFallback) { spot = fallback; return true; }
+            return false;
+        }
+
+        /// <summary>Position de vol pour un drone : dans la pièce, loin des murs, hors meubles, sous le plafond.</summary>
         public bool TryAirSpawn(Vector2 player, IReadOnlyList<Vector2> others, out Vector3 pos)
         {
             pos = default;
-            if (!TryGroundSpawn(player, others, 0.8f, out var ground)) return false;
+            if (_airCells.Count == 0) return false;
+            float minDist = Style == PlayStyle.Stationary ? StationaryRadius + 0.9f : MinSpawnDistance;
             float top = Room.FloorY + Room.EffectiveCeiling - 0.45f;
-            float h = Mathf.Clamp(Room.FloorY + 1.3f + (float)_rng.NextDouble() * 0.7f, Room.FloorY + 1.0f, top);
-            pos = Geometry2D.ToWorld(ground, h);
-            return !Room.IsInsideObstacle(pos, 0.3f);
+            for (int attempt = 0; attempt < 60; attempt++)
+            {
+                var p = Grid.CellCenter(_airCells[_rng.Next(_airCells.Count)]);
+                // on relâche progressivement la distance : indispensable dans une petite chambre
+                float required = attempt < 20 ? minDist : attempt < 30 ? minDist * 0.75f : MinAirDistance;
+                if ((p - player).magnitude < Mathf.Max(required, MinAirDistance)) continue;
+                if (!FarFromOthers(p, others, 0.8f)) continue;
+                float h = Mathf.Clamp(Room.FloorY + 1.3f + (float)_rng.NextDouble() * 0.7f, Room.FloorY + 1.0f, top);
+                var candidate = Geometry2D.ToWorld(p, h);
+                if (!IsValidAirPosition(candidate)) continue;
+                pos = candidate;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Une position de vol valide (utilisée aussi pour les déplacements des drones).</summary>
