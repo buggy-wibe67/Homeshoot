@@ -1,6 +1,6 @@
 # Essais de Noël sur Meta Quest 3
 
-Ce document sert le jour où le casque arrive. **Rien n'a encore été testé sur Quest 3** : chaque ligne marquée « casque » ci‑dessous est une hypothèse à vérifier. Le code a été compilé hors Unity contre des stubs, et sa logique est couverte par 52 tests automatiques. Il n'a pas encore été compilé dans l'éditeur Unity.
+Ce document sert le jour où le casque arrive. **Rien n'a encore été testé sur Quest 3** : chaque ligne marquée « casque » ci‑dessous est une hypothèse à vérifier. Le projet compile dans Unity 6000.3.29f1 sous Debian 13, où les tests EditMode (52/52) et PlayMode de simulation (9/9) passent : voir [BUILD_UNITY.md](BUILD_UNITY.md).
 
 ## 1. Avant Noël (sans casque, sur Debian 13)
 
@@ -101,7 +101,7 @@ Pour chaque ligne, notez **OK**, **KO** ou ce que vous avez observé, et gardez 
 
 | Fonctionnalité | Vérifié aujourd'hui (automatique ou simulation) | Reste à vérifier sur Quest 3 |
 |---|---|---|
-| Choix Quest / Simulation | Code compilé (3 configurations) | Mode Auto bien résolu en Quest dans l'APK |
+| Choix Quest / Simulation | Compilé dans Unity ; simulation jouée par les tests PlayMode | Mode Auto bien résolu en Quest dans l'APK |
 | Autorisation données spatiales | Scénarios simulés : refus, accord (tests) | Fenêtre système réelle, refus, nouvelle demande |
 | Chargement de la pièce (MRUK) | Compilé contre les signatures relevées dans la doc | Chargement réel, conversion des murs, meubles et ouvertures, absence de pièce |
 | Pièces fictives et une seule chaîne de données | 3 pièces cohérentes (tests) | — |
@@ -120,7 +120,7 @@ Pour chaque ligne, notez **OK**, **KO** ou ce que vous avez observé, et gardez 
 | Sons générés | Formes d'onde valides (tests) | Volume, spatialisation, absence de grésillement |
 | Performances | — | 72 img/s, nombre de draw calls, saccades |
 | Journaux [HomeShoot] | Relus : aucune donnée sensible | Présents dans logcat |
-| Build APK | Script compilé contre des stubs | Build réel sous Debian 13, installation |
+| Build APK | Script compilé dans Unity ; build réel : voir [BUILD_UNITY.md](BUILD_UNITY.md) | Installation et lancement sur le casque |
 
 ## 6. Points incertains, à regarder en premier en cas de problème
 
