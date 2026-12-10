@@ -261,15 +261,29 @@ namespace HomeShoot.Game
             centroid /= _room.FloorPolygon.Count;
             var g = PlayAreaGrid.Build(_room, null);
             var pos = g.TryNearestWalkable(centroid, 40, out var c) ? g.CellCenter(c) : centroid;
-            rig.Teleport(Geometry2D.ToWorld(pos, _room.FloorY), 0f);
-            rig.MoveFilter = (from, to) =>
+            // Le centre de la case « praticable » peut rester dans la marge de 0,15 m d'un meuble (salon simulé :
+            // table basse) : le filtre de déplacement ci-dessous refusait alors tout pas et le joueur était bloqué.
+            // On cherche le point le plus proche où l'on peut réellement se tenir.
+            if (!CanStandSimulated(pos))
             {
-                var p2 = new Vector2(to.x, to.z);
-                if (!_room.ContainsFloorPoint(p2)) return from;
-                if (Geometry2D.DistanceToPolygonEdge(p2, _room.FloorPolygon) < 0.15f) return from;
-                if (_room.IsInsideObstacle(new Vector3(to.x, _room.FloorY + 0.3f, to.z), 0.15f)) return from;
-                return to;
-            };
+                bool found = false;
+                for (float r = 0.1f; r <= 2f && !found; r += 0.1f)
+                    for (int i = 0; i < 24 && !found; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / 24f;
+                        var q = pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                        if (CanStandSimulated(q)) { pos = q; found = true; }
+                    }
+            }
+            rig.Teleport(Geometry2D.ToWorld(pos, _room.FloorY), 0f);
+            rig.MoveFilter = (from, to) => CanStandSimulated(new Vector2(to.x, to.z)) ? to : from;
+        }
+
+        bool CanStandSimulated(Vector2 p2)
+        {
+            if (!_room.ContainsFloorPoint(p2)) return false;
+            if (Geometry2D.DistanceToPolygonEdge(p2, _room.FloorPolygon) < 0.15f) return false;
+            return !_room.IsInsideObstacle(new Vector3(p2.x, _room.FloorY + 0.3f, p2.y), 0.15f);
         }
 
         void CycleSimulatedRoom()
