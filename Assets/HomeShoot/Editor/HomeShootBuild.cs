@@ -88,6 +88,14 @@ namespace HomeShoot.EditorTools
             Add((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) != 0, true, "Architecture ARM64");
             Add(File.Exists(HomeShootSceneBuilder.ScenePath), true, "Scène " + HomeShootSceneBuilder.ScenePath);
             Add(EditorBuildSettings.scenes != null && EditorBuildSettings.scenes.Any(s => s.enabled && s.path == HomeShootSceneBuilder.ScenePath), true, "Scène incluse dans le build");
+#if HOMESHOOT_META
+            var meta = HomeShootSetup.MetaProjectConfig();
+            Add(meta != null && meta.sceneSupport != OVRProjectConfig.FeatureSupport.None, true,
+                "Meta : données de scène (permission com.oculus.permission.USE_SCENE dans le manifeste)");
+            Add(meta != null && meta.insightPassthroughSupport != OVRProjectConfig.FeatureSupport.None, true,
+                "Meta : passthrough (com.oculus.feature.PASSTHROUGH dans le manifeste)");
+            Add(meta != null && meta.anchorSupport == OVRProjectConfig.AnchorSupport.Enabled, false, "Meta : ancres spatiales (MRUK)");
+#endif
             Add(File.Exists(HomeShootAssets.PalettePath), false, "Matériaux générés (" + HomeShootAssets.PalettePath + ")");
             Add(UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline != null, false, "URP actif");
             return list;
@@ -98,7 +106,7 @@ namespace HomeShoot.EditorTools
             var sb = new StringBuilder();
             foreach (var c in checks) sb.AppendLine((c.Ok ? "[OK] " : c.Blocking ? "[ERREUR] " : "[ATTENTION] ") + c.Text);
             sb.AppendLine();
-            sb.AppendLine("Non vérifiable ici : groupe OpenXR « Meta XR », Project Setup Tool sans erreur rouge, manifeste avec com.oculus.permission.USE_SCENE.");
+            sb.AppendLine("Non vérifiable ici : groupe OpenXR « Meta XR », Project Setup Tool sans erreur rouge. Vérifier le manifeste de l'APK (aapt2 dump xmltree).");
             return sb.ToString();
         }
 
