@@ -88,7 +88,7 @@ Contenu de la scène générée :
 
 ## 6. Procédure de test sur casque
 
-> Cette procédure décrit l'étape 1. Elle sera remplacée par la procédure complète des essais de Noël (PR 4). Les commandes ont changé : voir l'aide affichée dans chaque panneau.
+> Cette procédure décrit l'étape 1. Elle est remplacée par la procédure des essais de Noël : [NOEL.md](NOEL.md). Les commandes ont changé : voir l'aide affichée dans chaque panneau.
 
 | # | Action | Résultat attendu |
 |---|---|---|

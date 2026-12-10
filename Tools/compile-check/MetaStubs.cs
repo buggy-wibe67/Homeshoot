@@ -9,6 +9,14 @@ using UnityEngine;
 public class OVRTask<T> { public System.Runtime.CompilerServices.TaskAwaiter<T> GetAwaiter() => default; public void ContinueWith(Action<T> a) { } }
 public static class OVRScene { public static OVRTask<bool> RequestSpaceSetup() => null; }
 public class OVRCameraRig : MonoBehaviour { public Transform centerEyeAnchor => null; public Transform leftControllerAnchor => null; public Transform rightControllerAnchor => null; public Transform trackingSpace => null; }
+public class OVRProjectConfig : ScriptableObject
+{
+    public enum FeatureSupport { None = 0, Supported = 1, Required = 2 }
+    public enum AnchorSupport { Disabled = 0, Enabled = 1 }
+    public FeatureSupport sceneSupport; public AnchorSupport anchorSupport; public FeatureSupport insightPassthroughSupport;
+    public static OVRProjectConfig CachedProjectConfig => null;
+    public static void CommitProjectConfig(OVRProjectConfig c) { }
+}
 public class OVRManager : MonoBehaviour
 {
     public enum TrackingOrigin { EyeLevel, FloorLevel, Stage, Stationary }
