@@ -48,21 +48,22 @@ Documentation consultée le 6 décembre 2026. Les liens sont listés en fin de d
 
 ```
 Assets/HomeShoot/
-  Scripts/Room/        récupération (RoomScanService, ScenePermission) et représentation
-                       (RoomModel, RoomModelBuilder), visualisation (RoomVisualizer)
-  Scripts/Setup/       parcours de configuration et validation (SetupFlowController)
-  Scripts/Safety/      pause de sécurité (SafetyPauseMonitor)
-  Scripts/UI/          panneau flottant (FloatingPanel), étiquettes (FaceCamera)
-  Scripts/Diagnostics/ HUD de performances (PerfHud)
-  Scripts/Core/        réglages persistants locaux (GameSettings / PlayerPrefs)
-  Editor/              automatisation : réglages Android, création de scène, symbole HOMESHOOT_META
-  -- à venir --
-  Scripts/Spawning/    placement et déplacement des ennemis (NavMesh sur le sol, meubles en obstacles)
-  Scripts/Combat/      armes, projectiles en pool, dégâts
-  Scripts/Waves/       vagues, score, fin de partie
+  Runtime/             assembly HomeShoot.Runtime, sans aucune dépendance Meta
+    Core/              bootstrap, plateformes (IPlatform, Simulation), réglages locaux, journaux [HomeShoot], palette
+    Room/              RoomModel (format unique), pièces fictives, source simulée, géométrie (colliders + visuels)
+    PlayArea/          grille jouable, zones interdites, chemins A*, points d'apparition, validation
+    Player/            IPlayerRig et joueur simulé clavier/souris
+    Safety/            pause de sécurité (suivi, casque retiré, focus, pièce perdue, hors zone)
+    UI/, Diagnostics/  panneau flottant, menus, texte 3D, HUD de performances
+    Game/              GameFlow : parcours de configuration, menus, partie
+  Quest/               intégration casque sous #if HOMESHOOT_META : QuestPlatform, QuestRoomSource (MRUK),
+                       MrukRoomConverter, QuestPlayerRig (OVRInput), ScenePermission
+  Shaders/             toon, toon occulté par la profondeur, couleurs de sommets, occulteur de profondeur
+  Editor/              réglages Android, création de scène et de matériaux, symbole HOMESHOOT_META
+  Tests/EditMode/      tests NUnit de la logique
 ```
 
-Le jeu lit `RoomModel` (indépendant du SDK). Seuls les modules `Room` parlent à MRUK. Le mode simplifié remplira le même modèle avec des surfaces `SurfaceSource.Manual`.
+Le jeu lit uniquement `RoomModel`. Seules `Quest/` et les sources de pièce parlent à MRUK. Le mode simulation et l'arène manuelle remplissent le même modèle. Les déplacements des ennemis utilisent une grille et A* calculés à partir de ce modèle, plutôt qu'un NavMesh : la grille se reconstruit instantanément quand le joueur ajoute une zone interdite, et elle se teste hors Unity.
 
 ## 4. Performances
 

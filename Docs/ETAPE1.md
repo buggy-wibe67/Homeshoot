@@ -1,4 +1,6 @@
-# Étape 1 — passthrough, chargement et visualisation de la pièce
+# Installation du projet et étape 1 — passthrough, chargement et visualisation de la pièce
+
+> **Mise à jour (PR 2)** : la scène s'appelle désormais `HomeShoot.unity` (menu *HomeShoot > 2. Créer la scène*), les scripts ont été réorganisés (`Runtime/`, `Quest/`) et un mode simulation a été ajouté : voir [SIMULATION.md](SIMULATION.md). Les sections 0 à 3 et 5 restent valables.
 
 Objectif : lancer l'application sur le Quest 3, voir sa pièce réelle, passer le parcours d'autorisation et de configuration de l'espace, puis voir les surfaces reconnues colorées et étiquetées, avec un résumé et des avertissements.
 
@@ -61,12 +63,11 @@ Après la recompilation, la Console doit afficher `[HomeShoot] Ajout de HOMESHOO
 
 1. Menu **HomeShoot > 1. Appliquer les réglages Android (Quest 3)** : IL2CPP, ARM64, Vulkan, espace colorimétrique linéaire, identifiant `com.homeshoot.mrshooter`.
 2. **Project Setup Tool** de Meta (menu *Meta > Tools* ou *Window > Meta* selon la version) : *Fix All*, puis *Apply All*. Il fait référence pour les autres réglages (API Android minimale, Multiview, etc.).
-3. Menu **HomeShoot > 2. Créer la scène Étape 1**. Cela crée `Assets/HomeShoot/Scenes/Step1_RoomScan.unity` et l'ajoute en première position du build.
-4. Sélectionnez `OVRCameraRig` et, dans le composant **OVRManager**, vérifiez :
+3. Menu **HomeShoot > 2. Créer la scène**. Cela crée `Assets/HomeShoot/Scenes/HomeShoot.unity`, les matériaux et la palette (`Assets/HomeShoot/Generated/`), et met la scène en première position du build. Un rapport s'affiche (prefab de caméra trouvé, pièce d'exemple MRUK trouvée, shader d'occultation valide ou non).
+4. Sélectionnez `QuestRig/OVRCameraRig` et, dans le composant **OVRManager**, vérifiez :
    - *Quest Features > General > Passthrough Support* = **Required**
    - *Quest Features > General > Scene Support* = **Required**
    - *Permission Requests On Startup > Scene* = **décoché** (le jeu la demande lui-même, après une explication)
-   - *Insight Passthrough > Enable Passthrough* = **coché** (le script le coche déjà)
 5. *Meta > Tools > Update AndroidManifest.xml*. Le manifeste doit contenir `com.oculus.permission.USE_SCENE`.
 6. Relancez le Project Setup Tool jusqu'à ce qu'il ne reste aucun avertissement rouge.
 
@@ -74,11 +75,10 @@ Contenu de la scène générée :
 
 | Objet | Rôle |
 |---|---|
-| `OVRCameraRig` | Caméra stéréo et manettes. Fond transparent pour laisser voir le passthrough. |
-| `Passthrough` | `OVRPassthroughLayer` (placement *Underlay* par défaut). |
-| `MRUK` | Chargement de la pièce, avec *Load Scene On Startup* désactivé. |
-| `RoomVisualization` | 6 `EffectMesh` : sol (vert), murs (bleu), plafond (gris), portes et fenêtres (rouge), meubles (orange), inconnus (violet). Colliders activés. |
-| `HomeShoot` | `SetupFlowController`, `SafetyPauseMonitor`, `PerfHud`. |
+| `HomeShoot` | `HomeShootBootstrap` : choix de la plateforme (Auto, Quest, Simulation), pièce fictive, scénario. |
+| `QuestRig` (inactif au départ) | `OVRCameraRig` (fond transparent), `OVRPassthroughLayer`, `EnvironmentDepthManager`. Activé seulement en mode Quest. |
+| `MRUK` | Chargement de la pièce, *Load Scene On Startup* désactivé (le jeu le lance après l'autorisation). |
+| `Directional Light` | Éclairage des ennemis et des visuels. |
 
 ## 5. Compiler et installer
 
@@ -87,6 +87,8 @@ Contenu de la scène générée :
 - Journaux : `adb logcat -s Unity | grep HomeShoot`
 
 ## 6. Procédure de test sur casque
+
+> Cette procédure décrit l'étape 1. Elle sera remplacée par la procédure complète des essais de Noël (PR 4). Les commandes ont changé : voir l'aide affichée dans chaque panneau.
 
 | # | Action | Résultat attendu |
 |---|---|---|
