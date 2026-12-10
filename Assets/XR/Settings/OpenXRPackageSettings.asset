@@ -101,7 +101,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1927c045052a06d49a9b21fdcaa26db6, type: 3}
   m_Name: MetaXRFeature Standalone
   m_EditorClassIdentifier: Oculus.VR::Meta.XR.MetaXRFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta XR Feature
   version: 0.0.1
   featureIdInternal: com.meta.openxr.feature.metaxr
@@ -154,7 +154,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d28f705476c80d47acb3dfade3d3142, type: 3}
   m_Name: MetaXRFoveationFeature Standalone
   m_EditorClassIdentifier: Oculus.VR::Meta.XR.MetaXRFoveationFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta XR Foveation
   version: 1.0.0
   featureIdInternal: com.meta.openxr.feature.foveation
@@ -1275,47 +1275,47 @@ MonoBehaviour:
   m_Name: Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: 2414256952763704117}
-  - {fileID: -1557854046513666232}
-  - {fileID: 6435695775278847650}
+  - {fileID: 2078844805958888633}
   - {fileID: 5006866697485452207}
-  - {fileID: 3655315442417273812}
-  - {fileID: -7805605530150214875}
+  - {fileID: 6435695775278847650}
+  - {fileID: 9213470718474459766}
+  - {fileID: -7313205213137327432}
+  - {fileID: -6508622137838519719}
+  - {fileID: 3878772193262717020}
+  - {fileID: -1682449409455483412}
   - {fileID: -4372054241239784668}
-  - {fileID: 4779522075876473724}
+  - {fileID: 4410299021882688877}
   - {fileID: -2067136888029632831}
   - {fileID: 7367211012669760604}
-  - {fileID: -1604990054840051693}
-  - {fileID: 1572012837209669935}
-  - {fileID: 8851533428506947439}
-  - {fileID: -420443154597781384}
-  - {fileID: 4410299021882688877}
-  - {fileID: 8640139801969114283}
-  - {fileID: -1682449409455483412}
-  - {fileID: 3878772193262717020}
   - {fileID: 4861519066202096569}
-  - {fileID: -813022844710339685}
-  - {fileID: 9040298903371825526}
+  - {fileID: -1604990054840051693}
+  - {fileID: 5674967949776365656}
+  - {fileID: 3655315442417273812}
+  - {fileID: 8640139801969114283}
+  - {fileID: 9034346260071989869}
   - {fileID: 3765022832946367927}
+  - {fileID: -1649491178890679658}
+  - {fileID: 8073521458968857417}
+  - {fileID: 7686862455904091463}
+  - {fileID: -3744454261004897006}
+  - {fileID: 9040298903371825526}
   - {fileID: -95836462856540252}
   - {fileID: -4967806847134563218}
-  - {fileID: 8073521458968857417}
-  - {fileID: 9034346260071989869}
-  - {fileID: -1649491178890679658}
-  - {fileID: 7686862455904091463}
-  - {fileID: 7880406542925785118}
-  - {fileID: 2078844805958888633}
   - {fileID: -4360643372378445191}
-  - {fileID: -3744454261004897006}
-  - {fileID: 5674967949776365656}
-  - {fileID: 5930388097324135050}
-  - {fileID: -7313205213137327432}
-  - {fileID: 9213470718474459766}
-  - {fileID: -8264947738731164307}
-  - {fileID: -6508622137838519719}
+  - {fileID: 7880406542925785118}
   - {fileID: 6351231031198661100}
   - {fileID: -8594734307457761880}
+  - {fileID: -8264947738731164307}
   - {fileID: -5710408903677319010}
+  - {fileID: 4779522075876473724}
+  - {fileID: -7805605530150214875}
+  - {fileID: -1557854046513666232}
+  - {fileID: -813022844710339685}
+  - {fileID: 1572012837209669935}
+  - {fileID: 2414256952763704117}
+  - {fileID: 8851533428506947439}
+  - {fileID: -420443154597781384}
+  - {fileID: 5930388097324135050}
   customLoaderName: 
   m_renderMode: 1
   m_latencyOptimization: 0
@@ -1328,7 +1328,7 @@ MonoBehaviour:
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegionSetting: 0
+  m_hasMigratedMultiviewRenderRegionSetting: 1
   m_foveatedRenderingApi: 0
   m_useOpenXRPredictedTime: 0
 --- !u!114 &3878772193262717020
@@ -1435,7 +1435,7 @@ MonoBehaviour:
   lateLatchingDebug: 0
   optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegions: 0
+  m_hasMigratedMultiviewRenderRegions: 1
   spacewarpMotionVectorTextureFormat: 0
 --- !u!114 &4410299021882688877
 MonoBehaviour:
@@ -1950,7 +1950,7 @@ MonoBehaviour:
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegionSetting: 0
+  m_hasMigratedMultiviewRenderRegionSetting: 1
   m_foveatedRenderingApi: 0
   m_useOpenXRPredictedTime: 0
 --- !u!114 &8073521458968857417
