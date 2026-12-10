@@ -96,6 +96,11 @@ namespace HomeShoot.EditorTools
                 "Meta : passthrough (com.oculus.feature.PASSTHROUGH dans le manifeste)");
             Add(meta != null && meta.anchorSupport == OVRProjectConfig.AnchorSupport.Enabled, false, "Meta : ancres spatiales (MRUK)");
 #endif
+            string sceneText = File.Exists(HomeShootSceneBuilder.ScenePath) ? File.ReadAllText(HomeShootSceneBuilder.ScenePath) : "";
+            Add(!sceneText.Contains("LoadSceneOnStartup: 1"), true,
+                "MRUK sans chargement automatique (sinon l'autorisation est demandée avant l'explication du jeu)");
+            Add(sceneText.Contains("platformMode: 0") || sceneText.Contains("platformMode: 1"), true,
+                "Plateforme de la scène : Auto ou Quest (jamais Simulation dans l'APK)");
             Add(File.Exists(HomeShootAssets.PalettePath), false, "Matériaux générés (" + HomeShootAssets.PalettePath + ")");
             Add(UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline != null, false, "URP actif");
             return list;
@@ -141,22 +146,99 @@ namespace HomeShoot.EditorTools
             EditorApplication.Exit(report != null && report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 
-        static BuildReport Build(out string message)
+        /// <summary>
+        /// Version ordinateur (Linux 64 bits) : simulation clavier/souris, pièces fictives. Même scène que l'APK :
+        /// en mode Auto, un build ordinateur choisit toujours la simulation (PlatformRegistry.Resolve).
+        /// Sortie : Builds/PC-&lt;commit&gt;/HomeShoot.x86_64
+        /// </summary>
+        public static void BuildPcCli()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
-            var options = new BuildPlayerOptions
+            var id = GitId();
+            string dir = $"Builds/PC-{id}";
+            var report = BuildWithInfo(new BuildPlayerOptions
             {
                 scenes = new[] { HomeShootSceneBuilder.ScenePath },
-                locationPathName = ApkPath,
+                locationPathName = dir + "/HomeShoot.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.Development,
+            }, id);
+            var s = report.summary;
+            Debug.Log($"[HomeShoot][Build] Version ordinateur {id} : {s.result}, {dir}/HomeShoot.x86_64, {s.totalTime.TotalMinutes:0.0} min");
+            EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        static BuildReport Build(out string message)
+        {
+            var id = GitId();
+            string apk = $"Builds/HomeShoot-dev-{id}.apk";
+            Directory.CreateDirectory(Path.GetDirectoryName(apk));
+            var report = BuildWithInfo(new BuildPlayerOptions
+            {
+                scenes = new[] { HomeShootSceneBuilder.ScenePath },
+                locationPathName = apk,
                 target = BuildTarget.Android,
                 options = BuildOptions.Development,
-            };
-            var report = BuildPipeline.BuildPlayer(options);
+            }, id);
             var s = report.summary;
+            if (s.result == BuildResult.Succeeded) File.Copy(apk, ApkPath, true); // nom stable pour la procédure d'installation
             message = s.result == BuildResult.Succeeded
-                ? $"APK de développement : {ApkPath} ({s.totalSize / (1024f * 1024f):0.0} Mo, {s.totalTime.TotalMinutes:0.0} min).\nInstallation : adb install -r {ApkPath}"
+                ? $"APK de développement : {apk} (commit {id}), copié en {ApkPath} ({new FileInfo(apk).Length / (1024f * 1024f):0.0} Mo, {s.totalTime.TotalMinutes:0.0} min).\nInstallation : Tools/quest/hs-install.sh {apk}"
                 : $"Échec du build ({s.result}, {s.totalErrors} erreur(s)). Voir la Console.";
             return report;
+        }
+
+        // ------------------------------------------------------------------ identité du build
+        const string BuildInfoDir = "Assets/HomeShoot/BuildInfo/Resources";
+
+        /// <summary>Écrit le commit dans les ressources du build (lu par BuildInfo.Commit), construit, puis retire le fichier.</summary>
+        static BuildReport BuildWithInfo(BuildPlayerOptions options, string id)
+        {
+            string file = BuildInfoDir + "/" + BuildInfo.ResourceName + ".txt";
+            Directory.CreateDirectory(BuildInfoDir);
+            File.WriteAllText(file, id);
+            AssetDatabase.ImportAsset(file, ImportAssetOptions.ForceSynchronousImport);
+            Debug.Log($"[HomeShoot][Build] Build {options.target} du commit {id} -> {options.locationPathName}");
+            try { return BuildPipeline.BuildPlayer(options); }
+            finally
+            {
+                AssetDatabase.DeleteAsset("Assets/HomeShoot/BuildInfo");
+                AssetDatabase.Refresh();
+            }
+        }
+
+        /// <summary>Commit court de HEAD, suivi de « -modifie » si Assets, Packages ou ProjectSettings diffèrent de HEAD.</summary>
+        public static string GitId()
+        {
+            string head = Git("rev-parse --short HEAD");
+            if (string.IsNullOrEmpty(head)) return "sans-git";
+            string dirty = Git("status --porcelain --untracked-files=no -- Assets Packages ProjectSettings");
+            return string.IsNullOrEmpty(dirty) ? head : head + "-modifie";
+        }
+
+        static string Git(string args)
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("git", args)
+                {
+                    WorkingDirectory = Path.GetDirectoryName(Application.dataPath),
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                };
+                using (var p = System.Diagnostics.Process.Start(psi))
+                {
+                    string output = p.StandardOutput.ReadToEnd().Trim();
+                    p.WaitForExit(10000);
+                    return p.ExitCode == 0 ? output : "";
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[HomeShoot][Build] git indisponible : " + e.Message);
+                return "";
+            }
         }
     }
 }

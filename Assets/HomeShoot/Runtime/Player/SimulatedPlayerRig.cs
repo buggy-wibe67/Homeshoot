@@ -154,6 +154,8 @@ namespace HomeShoot.Player
 
         public void Haptic(float amplitude, float seconds) { /* pas de vibration au clavier */ }
 
+        public void ApplyHandedness() { /* l'arme suit la souris : pas de main dominante */ }
+
         public string Label(PlayerButton b)
         {
             switch (b)

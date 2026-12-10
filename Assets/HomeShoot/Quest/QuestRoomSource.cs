@@ -35,6 +35,9 @@ namespace HomeShoot.Quest
             Subscribe(mruk);
             if (!ScenePermission.IsGranted()) return RoomLoadResult.Fail(RoomLoadStatus.PermissionDenied, "Autorisation non accordée.");
 
+            // Pendant notre propre rechargement, MRUK signale les pièces mises à jour ou retirées : ce ne sont pas
+            // des changements subis par la partie. On oublie la pièce courante jusqu'à la fin du chargement.
+            _room = null;
             var result = await mruk.LoadSceneFromDevice(requestSceneCaptureIfNoDataFound: false);
             HomeShootLog.Info("MRUK", "LoadSceneFromDevice -> " + result);
             switch (result)
@@ -64,8 +67,19 @@ namespace HomeShoot.Quest
         {
             if (_subscribed) return;
             _subscribed = true;
-            mruk.RoomUpdatedEvent.AddListener(r => { if (r == _room) RoomChanged?.Invoke(); });
-            mruk.RoomRemovedEvent.AddListener(r => { if (r == _room) { _room = null; RoomLost?.Invoke(); } });
+            mruk.RoomUpdatedEvent.AddListener(r =>
+            {
+                if (r == null || r != _room) return;
+                HomeShootLog.Info("MRUK", "Pièce mise à jour par le système");
+                RoomChanged?.Invoke();
+            });
+            mruk.RoomRemovedEvent.AddListener(r =>
+            {
+                if (r == null || r != _room) return;
+                HomeShootLog.Warn("MRUK", "Pièce retirée par le système");
+                _room = null;
+                RoomLost?.Invoke();
+            });
         }
     }
 

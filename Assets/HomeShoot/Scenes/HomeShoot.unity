@@ -776,7 +776,7 @@ MonoBehaviour:
     RoomIndex: -1
     RoomPrefabs: []
     SceneJsons: []
-    LoadSceneOnStartup: 1
+    LoadSceneOnStartup: 0
     EnableHighFidelityScene: 0
     SeatWidth: 0.6
     SceneJson: 

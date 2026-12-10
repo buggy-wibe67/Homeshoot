@@ -162,9 +162,7 @@ namespace HomeShoot.Gameplay
         /// <summary>Retire tout (fin de partie, retour au menu, changement de pièce).</summary>
         public void Cleanup()
         {
-            if (_ctx != null)
-                foreach (var e in _ctx.Enemies) e.Despawn();
-            _ctx?.Enemies.Clear();
+            DespawnAll(false);
             foreach (var p in _pending) ReleaseMarker(p);
             _pending.Clear();
             foreach (var (t, _) in _closingPortals) { t.gameObject.SetActive(false); _portalMarkers.Push(t); }
@@ -254,14 +252,39 @@ namespace HomeShoot.Gameplay
             NewRecord = GameSettings.SubmitScore(_ctx.Difficulty.Level, Score.Score);
             _audio.PlayPlayer(victory ? Sfx.Victory : Sfx.Defeat, 0.7f);
             HomeShootLog.Info("Game", $"Fin : {(victory ? "victoire" : "défaite")}, vague {_wave.Number}, score {Score.Score}, précision {Score.Accuracy:P0}, durée {Time.time - StartedAt:0} s");
-            foreach (var e in _ctx.Enemies) if (e.Alive) { _fx.Explosion(e.transform.position + Vector3.up * 0.4f, 6); e.Despawn(); }
-            _ctx.Enemies.Clear();
+            DespawnAll(true);
             foreach (var p in _pending) ReleaseMarker(p);
             _pending.Clear();
             _projectiles.ClearAll();
             _blaster.SetVisible(false);
             Finished?.Invoke(victory);
         }
+
+        /// <summary>
+        /// Retire les ennemis encore présents et les rend au pool. Sans ce retour, chaque « Recommencer » ou
+        /// « Rejouer » créait de nouveaux objets et laissait les anciens inactifs dans la scène.
+        /// </summary>
+        void DespawnAll(bool explode)
+        {
+            if (_ctx == null) return;
+            foreach (var e in _ctx.Enemies)
+            {
+                if (e == null) continue;
+                if (explode && e.Alive) _fx.Explosion(e.transform.position + Vector3.up * 0.4f, 6);
+                e.Despawn();
+                ReturnToPool(e);
+            }
+            _ctx.Enemies.Clear();
+        }
+
+        void ReturnToPool(EnemyBase e)
+        {
+            if (e is RobotEnemy r) { if (!_robotPool.Contains(r)) _robotPool.Push(r); }
+            else if (e is DroneEnemy d) { if (!_dronePool.Contains(d)) _dronePool.Push(d); }
+        }
+
+        /// <summary>Nombre total d'ennemis créés (pool compris) : sert aux tests de non-fuite.</summary>
+        public int CreatedEnemies { get; private set; }
 
         int AliveCount()
         {
@@ -396,14 +419,14 @@ namespace HomeShoot.Gameplay
             go.transform.SetParent(transform, false);
             var e = go.AddComponent<T>();
             e.Died += OnEnemyDied;
+            CreatedEnemies++;
             return e;
         }
 
         void OnEnemyDied(EnemyBase e)
         {
             _ctx.Enemies.Remove(e);
-            if (e is RobotEnemy r) _robotPool.Push(r);
-            else if (e is DroneEnemy d) _dronePool.Push(d);
+            ReturnToPool(e);
             if (GameSettings.Haptics) _rig.Haptic(0.5f, 0.08f);
             if (IsTutorial) { Tutorial.TrainingRobotDestroyed(); return; }
             Score.RegisterKill(e.Kind, Time.time);

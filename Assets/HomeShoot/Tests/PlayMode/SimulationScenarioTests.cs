@@ -331,5 +331,164 @@ namespace HomeShoot.Tests
             yield return Tap(_kb.enterKey);
             Assert.AreEqual(FlowState.MainMenu, _flow.State);
         }
+
+        // ------------------------------------------------------------------ transitions (stabilisation v1)
+        static readonly MethodInfo FinishMethod = typeof(GameSession).GetMethod("Finish", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        SimulatedRoomSource SimSource => (SimulatedRoomSource)_root.GetComponent<HomeShootBootstrap>().Platform.RoomSource;
+
+        IEnumerator StartMatchFromMenu()
+        {
+            yield return SelectMainMenuItem(0);
+            Assert.AreEqual(FlowState.Playing, _flow.State);
+            yield return WaitFor(() => _flow.Session.AliveEnemies > 0, 30f, "apparition des premiers ennemis");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Pause_SafetyIncidentInPauseMenu_StaysFrozen_AndRestartReusesEnemies()
+        {
+            GameSettings.TutorialDone = true;
+            yield return ReachMainMenu(SimulatedRoomPreset.LivingRoom);
+            yield return StartMatchFromMenu();
+
+            // Menu pause, puis incident (suivi perdu puis retrouvé) pendant le menu pause.
+            yield return Tap(_kb.escapeKey);
+            Assert.AreEqual(FlowState.Paused, _flow.State);
+            yield return Tap(_kb.tKey);
+            Assert.IsTrue(_flow.Safety.IsPaused, "Suivi perdu : pause de sécurité");
+            yield return Tap(_kb.tKey);
+            yield return null;
+            Assert.IsFalse(_flow.Safety.IsPaused, "Hors partie active, la pause de sécurité se lève seule");
+            Assert.AreEqual(FlowState.Paused, _flow.State, "Le menu pause reste affiché");
+            Assert.AreEqual(0f, Time.timeScale, "Régression : le jeu tournait derrière le menu pause après un incident");
+
+            // Recommencer plusieurs fois : les ennemis viennent du pool, aucun objet ne s'accumule.
+            var s = _flow.Session;
+            int createdAfterFirst = s.CreatedEnemies;
+            for (int i = 0; i < 3; i++)
+            {
+                if (_flow.State != FlowState.Paused) { yield return Tap(_kb.escapeKey); }
+                Assert.AreEqual(FlowState.Paused, _flow.State);
+                yield return Tap(_kb.downArrowKey); // « Recommencer »
+                yield return Tap(_kb.enterKey);
+                Assert.AreEqual(FlowState.Playing, _flow.State);
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(1, s.WaveNumber, "Recommencer repart de la vague 1");
+                Assert.AreEqual(s.Health.Max, s.Health.Current, "Recommencer rend toute la vie");
+                yield return WaitFor(() => s.AliveEnemies > 0, 30f, "ennemis de la nouvelle partie");
+            }
+            Assert.LessOrEqual(s.CreatedEnemies, createdAfterFirst + 2, "Les ennemis doivent être réutilisés (pool) après Recommencer");
+            int inScene = Object.FindObjectsByType<EnemyBase>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            Assert.AreEqual(s.CreatedEnemies, inScene, "Aucun ennemi orphelin dans la scène");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Defeat_ThenReplay_StartsACleanMatch()
+        {
+            GameSettings.TutorialDone = true;
+            yield return ReachMainMenu(SimulatedRoomPreset.IrregularRoom);
+            yield return StartMatchFromMenu();
+            var s = _flow.Session;
+
+            FinishMethod.Invoke(s, new object[] { false }); // même chemin que la mort du joueur (GameSession.OnPlayerHit)
+            yield return null;
+            Assert.AreEqual(FlowState.GameOver, _flow.State);
+            Assert.AreEqual(0, s.AliveEnemies, "Plus d'ennemi actif après la défaite");
+            Assert.AreEqual(0, s.ActiveProjectiles, "Plus de projectile après la défaite");
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(FlowState.GameOver, _flow.State, "L'écran de fin reste affiché");
+
+            yield return Tap(_kb.enterKey); // « Rejouer »
+            Assert.AreEqual(FlowState.Playing, _flow.State);
+            Assert.AreEqual(1, s.WaveNumber);
+            Assert.AreEqual(s.Health.Max, s.Health.Current);
+            Assert.AreEqual(0, s.Score.Score);
+            yield return WaitFor(() => s.AliveEnemies > 0, 30f, "ennemis après Rejouer");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator RoomChangedOrLost_DuringMatch_StopsMatchAndReloads()
+        {
+            GameSettings.TutorialDone = true;
+            yield return ReachMainMenu(SimulatedRoomPreset.LivingRoom);
+            yield return StartMatchFromMenu();
+            var s = _flow.Session;
+
+            // Changement de pièce subi pendant la partie : partie arrêtée, nouvelle vérification.
+            SimSource.Preset = SimulatedRoomPreset.SmallRoom;
+            SimSource.SimulateRoomChanged();
+            Assert.AreEqual(FlowState.Loading, _flow.State);
+            Assert.AreEqual(SessionPhase.Idle, s.Phase, "La partie doit être arrêtée");
+            Assert.AreEqual(0, s.AliveEnemies);
+            Assert.AreEqual(1f, Time.timeScale);
+            yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "nouvelle pièce affichée");
+            Assert.AreEqual(RoomPresets.DisplayName(SimulatedRoomPreset.SmallRoom), _flow.Room.Name);
+
+            // Retour en partie puis perte des données (touche L) : pause de sécurité, rechargement sur confirmation.
+            yield return Tap(_kb.enterKey);
+            yield return Tap(_kb.enterKey);
+            if (_flow.State != FlowState.MainMenu) { yield return Tap(_kb.yKey); yield return Tap(_kb.enterKey); }
+            Assert.AreEqual(FlowState.MainMenu, _flow.State);
+            yield return StartMatchFromMenu();
+            yield return Tap(_kb.lKey);
+            Assert.IsTrue(_flow.Safety.Has(Safety.SafetyReason.RoomDataLost));
+            yield return null;
+            Assert.AreEqual(0f, Time.timeScale, "Jeu figé pendant la pause de sécurité");
+            yield return Tap(_kb.enterKey); // « Recharger la pièce »
+            yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "pièce rechargée");
+            Assert.IsFalse(_flow.Safety.IsPaused);
+            Assert.AreEqual(SessionPhase.Idle, s.Phase);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator NoRoomData_SpaceSetupThenArena_IgnoresRoomEventsInArena()
+        {
+            // Pas de données spatiales : la configuration de l'espace (simulée) crée la pièce.
+            yield return Boot(SimulatedRoomPreset.LivingRoom, SimulationScenario.NoRoomData);
+            yield return PassIntroAndGrantPermission();
+            yield return WaitFor(() => _flow.State == FlowState.NoRoomData, 10f, "écran « aucune pièce »");
+            yield return Tap(_kb.enterKey);
+            yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "pièce créée par la configuration de l'espace");
+
+            // Arène manuelle : la pièce reconnue n'est plus utilisée, ses événements ne doivent plus rien déclencher.
+            yield return Tap(_kb.yKey);
+            Assert.AreEqual(FlowState.ArenaSetup, _flow.State);
+            yield return Tap(_kb.enterKey);
+            Assert.AreEqual(FlowState.PlayAreaSetup, _flow.State);
+            Assert.AreEqual(RoomOrigin.ManualArena, _flow.Room.Origin);
+            yield return Tap(_kb.lKey);
+            SimSource.SimulateRoomChanged();
+            yield return null;
+            Assert.IsFalse(_flow.Safety.IsPaused, "Perte de la pièce reconnue ignorée en arène manuelle");
+            Assert.AreEqual(FlowState.PlayAreaSetup, _flow.State, "Changement de pièce ignoré en arène manuelle");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator SafetyIncidents_OutsideMatch_ResumeByThemselves_InMatch_NeedConfirmation()
+        {
+            GameSettings.TutorialDone = true;
+            yield return ReachMainMenu(SimulatedRoomPreset.LivingRoom);
+            yield return Tap(_kb.fKey); // menu système ouvert (comme la fenêtre d'autorisation sur le casque)
+            Assert.IsTrue(_flow.Safety.IsPaused);
+            yield return Tap(_kb.fKey);
+            yield return null;
+            Assert.IsFalse(_flow.Safety.IsPaused, "Au menu, la pause se lève seule quand l'incident disparaît");
+            Assert.AreEqual(FlowState.MainMenu, _flow.State);
+
+            yield return StartMatchFromMenu();
+            yield return Tap(_kb.hKey); // casque retiré
+            yield return Tap(_kb.hKey); // casque remis
+            yield return null;
+            Assert.IsTrue(_flow.Safety.IsPaused, "En partie, la reprise demande une confirmation");
+            Assert.AreEqual(0f, Time.timeScale);
+            yield return Tap(_kb.enterKey);
+            yield return null;
+            Assert.AreEqual(FlowState.Paused, _flow.State, "Après confirmation : menu pause, pas de reprise brutale");
+            Assert.AreEqual(0f, Time.timeScale);
+            yield return Tap(_kb.enterKey); // « Reprendre »
+            Assert.AreEqual(FlowState.Playing, _flow.State);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
     }
 }
