@@ -58,8 +58,15 @@ Tests de logique hors Unity (sans éditeur) : `WORK=/tmp/hscheck Tools/compile-c
 | Tests EditMode dans Unity | **52/52** |
 | Tests PlayMode dans Unity (simulation automatisée, 3 pièces : menus, tutoriel, déplacements, tirs, ennemis, collisions, vagues, pause, sauvegarde) | **9/9** |
 | Essais interactifs à la main dans l'éditeur | **Non faits** : session sans écran. Seuls les tests automatisés ont joué la simulation. |
-| Build APK | Voir le point 5. |
+| Build APK de développement (IL2CPP, ARM64) | **Réussi** (premier build à froid : 23 min ; suivants : ~1 min). `Builds/HomeShoot-dev.apk`, 73 596 446 octets, sha256 `c9eb2a2c5ded8aa09421fc4d2b43e3942ac35267a8ffce05497a451bdd50a4ac` |
 | Validation sur Quest 3 | Attend Noël. |
+
+Contenu vérifié de l'APK (aapt2 du SDK Android d'Unity, sans installation) :
+- `lib/arm64-v8a/` : libil2cpp.so, libunity.so, libOVRPlugin.so, libopenxr_loader.so, libmrutilitykitshared.so ;
+- une seule scène, `Assets/HomeShoot/Scenes/HomeShoot.unity` (level0), avec la plateforme réglée sur **Auto**, donc Quest dans l'APK ; `HOMESHOOT_META` est défini pour Android ;
+- manifeste : package `com.homeshoot.mrshooter` 1.0 (1), minSdk 32, targetSdk 36, catégorie `com.oculus.intent.category.VR`, `android.hardware.vr.headtracking` requis, permissions `com.oculus.permission.USE_SCENE` et `USE_ANCHOR_API`, `com.oculus.feature.PASSTHROUGH` requis, `com.oculus.supportedDevices` = quest2|questpro|quest3|quest3s|vrglasses.
+
+Correction trouvée en vérifiant le premier APK : dans `OculusProjectConfig`, la scène, les ancres et le passthrough étaient désactivés, donc ni `USE_SCENE` ni passthrough dans le manifeste. Sur le casque, MRUK n'aurait pas reçu la pièce. `HomeShootSetup` règle maintenant ces valeurs comme la correction « MRUK » du Project Setup Tool de Meta, et `HomeShootBuild` refuse de construire si elles manquent.
 
 Corrections apportées grâce aux tests dans Unity :
 - **Éditeur Linux** : MRUK crée seul un objet caché `MRUKGlobalContext` qui appelle OVRPlugin à chaque image, d'où `DllNotFoundException` sous Linux. `Assets/HomeShoot/Quest/LinuxEditorMrukGuard.cs` le désactive, uniquement sous `UNITY_EDITOR_LINUX`. Sur Quest et dans l'APK, rien ne change.
@@ -68,7 +75,7 @@ Corrections apportées grâce aux tests dans Unity :
 
 ## 5. Limites restantes
 
-- **Build Android et chemin avec accent** : les outils Android refusent un projet dont le chemin contient « é » (« Project path … contains non-ASCII characters »). Il faut placer le projet dans un chemin ASCII ou y accéder par un lien symbolique.
+- **Build Android et chemin avec accent** : les outils Android refusent un projet dont le chemin contient « é » (« Project path … contains non-ASCII characters »). Un lien symbolique ne suffit pas, car Unity résout le vrai chemin. Le projet doit donc être dans un dossier au chemin ASCII (ici `/home/ia/Homeshoot`).
 - Pas d'OVRPlugin sous l'éditeur Linux : la pièce d'exemple MRUK et tout ce qui passe par OVRPlugin ne peuvent pas tourner dans l'éditeur sous Debian. La simulation HomeShoot n'en dépend pas.
 - `ProjectSettings/PackageManager.policy` n'est pas versionné : il peut dépendre du compte Unity.
 - Tout ce qui figure dans la colonne « Reste à vérifier sur Quest 3 » de [NOEL.md](NOEL.md) reste à vérifier.

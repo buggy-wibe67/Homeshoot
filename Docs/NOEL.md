@@ -120,7 +120,7 @@ Pour chaque ligne, notez **OK**, **KO** ou ce que vous avez observé, et gardez 
 | Sons générés | Formes d'onde valides (tests) | Volume, spatialisation, absence de grésillement |
 | Performances | — | 72 img/s, nombre de draw calls, saccades |
 | Journaux [HomeShoot] | Relus : aucune donnée sensible | Présents dans logcat |
-| Build APK | Script compilé dans Unity ; build réel : voir [BUILD_UNITY.md](BUILD_UNITY.md) | Installation et lancement sur le casque |
+| Build APK | APK de développement construit sous Debian 13, contenu et manifeste vérifiés ([BUILD_UNITY.md](BUILD_UNITY.md)) | Installation, lancement, autorisation de scène réelle |
 
 ## 6. Points incertains, à regarder en premier en cas de problème
 

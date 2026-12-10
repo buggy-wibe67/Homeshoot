@@ -73,3 +73,15 @@ namespace UnityEditor
         }
     }
 }
+
+#if HOMESHOOT_META
+// Remplace Assets/HomeShoot/Editor/HomeShootSetup.cs (exclu du compile-check : dépend des vrais paquets URP/XR).
+namespace HomeShoot.EditorTools
+{
+    public static class HomeShootSetup
+    {
+        public const string MetaProjectConfigPath = "Assets/Oculus/OculusProjectConfig.asset";
+        public static OVRProjectConfig MetaProjectConfig() => null;
+    }
+}
+#endif
