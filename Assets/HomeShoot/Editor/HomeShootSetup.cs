@@ -48,6 +48,8 @@ namespace HomeShoot.EditorTools
             "com.unity.openxr.feature.metaquest",             // Meta Quest Support (Unity OpenXR)
             "com.unity.openxr.feature.input.oculustouch",     // profil Oculus Touch
             "com.unity.openxr.feature.input.metaquestplus",   // profil Meta Quest Touch Plus (manettes du Quest 3)
+            "com.unity.openxr.feature.compositionlayers",     // Composition Layers Support : exigée par la validation OpenXR au build
+                                                              // dès que le paquet com.unity.xr.compositionlayers est présent (dépendance Meta)
         };
 
         static readonly string[] AlwaysIncludedShaders =
