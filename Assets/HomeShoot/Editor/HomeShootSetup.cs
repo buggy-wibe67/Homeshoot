@@ -199,7 +199,7 @@ namespace HomeShoot.EditorTools
                 if (feature == null) { sb.AppendLine("[ERREUR] Fonctionnalité OpenXR absente : " + id); continue; }
                 feature.enabled = true;
                 EditorUtility.SetDirty(feature);
-                sb.AppendLine("[OK] OpenXR : " + feature.nameUi + " (" + id + ")");
+                sb.AppendLine("[OK] OpenXR : " + feature.name + " (" + id + ")");
             }
 
             var openxr = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
