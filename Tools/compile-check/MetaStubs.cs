@@ -24,10 +24,11 @@ public class OVRManager : MonoBehaviour
     public bool isInsightPassthroughEnabled;
     public static OVRManager instance => null;
     public static bool IsPassthroughRecommended() => false;
+    public static bool IsInsightPassthroughInitialized() => false;
     public static event Action TrackingLost, TrackingAcquired, HMDUnmounted, HMDMounted, InputFocusLost, InputFocusAcquired;
 }
 public class OVRPassthroughLayer : MonoBehaviour { }
-public static class OVRPlugin { public static float systemDisplayFrequency { get; set; } }
+public static class OVRPlugin { public static float systemDisplayFrequency { get; set; } public enum SystemHeadset { None } public static SystemHeadset GetSystemHeadsetType() => default; }
 public static class OVRInput
 {
     public enum Button { None, One, Two, Three, Four, Start, Back, PrimaryIndexTrigger, PrimaryHandTrigger, PrimaryThumbstick }
@@ -37,6 +38,7 @@ public static class OVRInput
     public static float Get(Axis1D a, Controller c = Controller.Active) => 0;
     public static Vector2 Get(Axis2D a, Controller c = Controller.Active) => default;
     public static bool GetDown(Button b, Controller c = Controller.Active) => false;
+    public static Controller GetConnectedControllers() => Controller.None;
     public static void SetControllerVibration(float frequency, float amplitude, Controller c = Controller.Active) { }
 }
 namespace Meta.XR.EnvironmentDepth

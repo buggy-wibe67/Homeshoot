@@ -103,6 +103,9 @@ namespace HomeShoot.Tests
             }
         }
 
+        static readonly FieldInfo ZonesField = typeof(GameFlow).GetField("_zones", BindingFlags.NonPublic | BindingFlags.Instance);
+        int ZoneCount() => ((System.Collections.ICollection)ZonesField.GetValue(_flow)).Count;
+
         static readonly FieldInfo YawField = typeof(SimulatedPlayerRig).GetField("_yaw", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly FieldInfo PitchField = typeof(SimulatedPlayerRig).GetField("_pitch", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -216,11 +219,15 @@ namespace HomeShoot.Tests
                     var aim = _rig.AimHand;
                     if (Physics.Raycast(new Ray(aim.position, aim.forward), out var h, 10f, ~0, QueryTriggerInteraction.Ignore)
                         && h.collider.GetComponent<RoomSurface>() is RoomSurface surf && surf.Kind == SurfaceKind.Floor)
-                    { aimedAtFloor = true; break; }
+                    {
+                        // Le jeu retient la surface de pièce la plus proche (GameFlow.RaycastFloor), qui peut différer du
+                        // premier collider touché ici : on clique, et on ne s'arrête que si la zone a réellement été ajoutée.
+                        yield return Click();
+                        if (ZoneCount() > 0) { aimedAtFloor = true; break; }
+                    }
                 }
             }
-            Assert.IsTrue(aimedAtFloor, "Aucun point du sol dégagé visible autour du joueur");
-            yield return Click();
+            Assert.IsTrue(aimedAtFloor, "Aucun point du sol dégagé n'a permis d'ajouter une zone interdite");
             yield return Tap(_kb.enterKey);
             if (_flow.State != FlowState.MainMenu) { yield return Tap(_kb.yKey); yield return Tap(_kb.enterKey); }
             Assert.AreEqual(FlowState.MainMenu, _flow.State);
@@ -422,7 +429,7 @@ namespace HomeShoot.Tests
             Assert.AreEqual(0, s.AliveEnemies);
             Assert.AreEqual(1f, Time.timeScale);
             yield return WaitFor(() => _flow.State == FlowState.RoomReview, 10f, "nouvelle pièce affichée");
-            Assert.AreEqual(RoomPresets.DisplayName(SimulatedRoomPreset.SmallRoom), _flow.Room.Name);
+            Assert.AreEqual(RoomPresets.Create(SimulatedRoomPreset.SmallRoom).Name, _flow.Room.Name, "La nouvelle pièce doit être chargée");
 
             // Retour en partie puis perte des données (touche L) : pause de sécurité, rechargement sur confirmation.
             yield return Tap(_kb.enterKey);

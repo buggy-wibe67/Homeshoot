@@ -328,6 +328,7 @@ namespace UnityEngine
         public static void DestroyImmediate(Object o) { }
         public static T Instantiate<T>(T o) where T : Object => o;
         public static T FindFirstObjectByType<T>() where T : Object => default;
+        public static T FindFirstObjectByType<T>(FindObjectsInactive i) where T : Object => default;
         public static implicit operator bool(Object o) => !ReferenceEquals(o, null);
     }
 
@@ -419,7 +420,9 @@ namespace UnityEngine
     public enum ColorSpace { Gamma, Linear }
 
     public class Font : Object { public Material material; }
-    public static class Resources { public static T GetBuiltinResource<T>(string p) where T : Object => default; }
+    public static class Resources { public static T GetBuiltinResource<T>(string p) where T : Object => default; public static T Load<T>(string p) where T : Object => default; }
+    public class TextAsset : Object { public string text => ""; }
+    public enum FindObjectsInactive { Exclude, Include }
     public class Shader : Object { public static Shader Find(string n) => null; public bool isSupported; }
     public class Material : Object
     {
