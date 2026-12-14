@@ -306,6 +306,7 @@ namespace UnityEngine
         public static RuntimePlatform platform = RuntimePlatform.LinuxEditor;
         public static string unityVersion = "stub";
         public static string version = "0";
+        public static string dataPath = "/stub/Assets";
     }
 
     public enum KeyCode { None, Backspace = 8, Tab = 9, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6,
@@ -327,6 +328,8 @@ namespace UnityEngine
         public static void Destroy(Object o, float t) { }
         public static void DestroyImmediate(Object o) { }
         public static T Instantiate<T>(T o) where T : Object => o;
+        public static T FindFirstObjectByType<T>() where T : Object => default;
+        public static T FindFirstObjectByType<T>(FindObjectsInactive i) where T : Object => default;
         public static implicit operator bool(Object o) => !ReferenceEquals(o, null);
     }
 
@@ -370,6 +373,7 @@ namespace UnityEngine
     {
         public GameObject() { }
         public GameObject(string n) { }
+        public UnityEngine.SceneManagement.Scene scene => default;
         public GameObject(string n, params Type[] t) { }
         public Transform transform => null;
         public string tag;
@@ -417,7 +421,9 @@ namespace UnityEngine
     public enum ColorSpace { Gamma, Linear }
 
     public class Font : Object { public Material material; }
-    public static class Resources { public static T GetBuiltinResource<T>(string p) where T : Object => default; }
+    public static class Resources { public static T GetBuiltinResource<T>(string p) where T : Object => default; public static T Load<T>(string p) where T : Object => default; }
+    public class TextAsset : Object { public string text => ""; }
+    public enum FindObjectsInactive { Exclude, Include }
     public class Shader : Object { public static Shader Find(string n) => null; public bool isSupported; }
     public class Material : Object
     {
@@ -538,7 +544,7 @@ namespace UnityEngine
     }
 }
 
-namespace UnityEngine.SceneManagement { public struct Scene { } }
+namespace UnityEngine.SceneManagement { public struct Scene { public string path; public string name; } }
 
 namespace UnityEngine.InputSystem
 {

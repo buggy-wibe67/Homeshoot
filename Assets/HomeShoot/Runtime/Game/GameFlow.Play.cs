@@ -16,6 +16,11 @@ namespace HomeShoot.Game
         bool _lastVictory;
         string _menuNotice = "";
 
+        // Journal de performances pendant la partie (sans données personnelles) : utile pour les essais sur casque.
+        const float PerfLogPeriod = 30f;
+        float _perfAccum, _perfWorst;
+        int _perfFrames, _perfSlow;
+
         public GameSession Session => _session;
 
         void InitPlay()
@@ -123,6 +128,7 @@ namespace HomeShoot.Game
                 case FlowState.Tutorial:
                     if (b.Menu) { Go(FlowState.Paused); return; }
                     _session.Tick(b);
+                    LogPerf();
                     if (State == FlowState.Tutorial && _session.Tutorial != null && _session.Tutorial.Step == TutorialStep.Done)
                     {
                         GameSettings.TutorialDone = true;
@@ -140,6 +146,19 @@ namespace HomeShoot.Game
                     if (_menu != null && _menu.Handle(b)) RenderMenu();
                     break;
             }
+        }
+
+        void LogPerf()
+        {
+            float dt = Time.unscaledDeltaTime;
+            _perfAccum += dt;
+            _perfFrames++;
+            if (dt > _perfWorst) _perfWorst = dt;
+            if (dt > 1.5f / Mathf.Max(30f, GameSettings.RefreshRateHz)) _perfSlow++;
+            if (_perfAccum < PerfLogPeriod) return;
+            HomeShootLog.Info("Perf", $"{_perfFrames / _perfAccum:0.0} img/s (cible {GameSettings.RefreshRateHz:0}), pire {_perfWorst * 1000f:0.0} ms, " +
+                                      $"images lentes {_perfSlow}, ennemis {_session.AliveEnemies}, projectiles {_session.ActiveProjectiles}, vague {_session.WaveNumber}");
+            _perfAccum = 0f; _perfFrames = 0; _perfWorst = 0f; _perfSlow = 0;
         }
 
         void RefreshPlay()

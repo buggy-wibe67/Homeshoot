@@ -60,16 +60,32 @@ namespace HomeShoot.Core
 
         public static bool QuestAvailable => QuestFactory != null;
 
-        public static PlatformMode Resolve(PlatformMode requested)
+        /// <summary>Le programme tourne-t-il sur un appareil Android (le casque), hors éditeur ?</summary>
+        public static bool IsAndroidDevice => !Application.isEditor && Application.platform == RuntimePlatform.Android;
+
+        public static PlatformMode Resolve(PlatformMode requested) => Resolve(requested, IsAndroidDevice, QuestAvailable, out _);
+
+        /// <summary>
+        /// Choix de la plateforme. Règle : sur le casque, jamais de simulation de secours. Si l'intégration Quest
+        /// manque, <paramref name="error"/> est renseigné et le jeu affiche l'erreur au lieu de jouer en simulation.
+        /// Auto = Quest sur un appareil Android, simulation dans l'éditeur et dans la version ordinateur.
+        /// </summary>
+        public static PlatformMode Resolve(PlatformMode requested, bool androidDevice, bool questAvailable, out string error)
         {
-            if (requested == PlatformMode.Auto)
-                return Application.isEditor || !QuestAvailable ? PlatformMode.Simulation : PlatformMode.Quest;
-            if (requested == PlatformMode.Quest && !QuestAvailable)
+            error = null;
+            bool wantQuest = requested == PlatformMode.Quest || (requested == PlatformMode.Auto && androidDevice);
+            if (!wantQuest) return PlatformMode.Simulation;
+            if (!questAvailable)
             {
-                HomeShootLog.Warn("Platform", "Mode Quest demandé mais paquets Meta absents : simulation utilisée.");
-                return PlatformMode.Simulation;
+                error = "Intégration Quest absente de ce build (paquets Meta non compilés, symbole HOMESHOOT_META manquant).";
+                return PlatformMode.Quest;
             }
-            return requested;
+            if (!androidDevice && !Application.isEditor)
+            {
+                error = "Mode Quest demandé hors du casque : seule la simulation fonctionne sur ordinateur.";
+                return PlatformMode.Quest;
+            }
+            return PlatformMode.Quest;
         }
     }
 }

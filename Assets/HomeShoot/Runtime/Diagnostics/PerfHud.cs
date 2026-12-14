@@ -60,7 +60,7 @@ namespace HomeShoot.Diagnostics
 
             if (_anchor != null)
             {
-                transform.SetPositionAndRotation(_anchor.position + _anchor.up * 0.08f, _anchor.rotation);
+                transform.SetPositionAndRotation(_anchor.position + _anchor.up * 0.15f, _anchor.rotation); // au-dessus du HUD de jeu du poignet
             }
         }
     }

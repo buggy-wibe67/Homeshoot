@@ -29,19 +29,30 @@ namespace HomeShoot.Quest
 
         public QuestPlatform(HomeShootBootstrap boot)
         {
-            if (boot.questRigRoot == null) throw new InvalidOperationException("questRigRoot non renseigné : lancez HomeShoot > 2. Créer la scène.");
-            boot.questRigRoot.SetActive(true);
-
+            // Chaque pièce manquante est une erreur explicite : le jeu affiche l'erreur au lieu de démarrer
+            // (HomeShootBootstrap), il ne bascule jamais en simulation sur le casque.
+            if (boot.questRigRoot == null) throw new InvalidOperationException("Racine Quest (questRigRoot) non renseignée : recréez la scène (HomeShoot > 2. Créer la scène).");
             var cameraRig = boot.questRigRoot.GetComponentInChildren<OVRCameraRig>(true);
             var manager = boot.questRigRoot.GetComponentInChildren<OVRManager>(true);
+            var passthrough = boot.questRigRoot.GetComponentInChildren<OVRPassthroughLayer>(true);
+            if (cameraRig == null) throw new InvalidOperationException("OVRCameraRig absent de la racine Quest.");
+            if (manager == null) throw new InvalidOperationException("OVRManager absent de la racine Quest.");
+            if (passthrough == null) throw new InvalidOperationException("OVRPassthroughLayer absent de la racine Quest : la pièce réelle ne serait pas visible.");
+            var mruk = UnityEngine.Object.FindFirstObjectByType<MRUK>(FindObjectsInactive.Include);
+            if (mruk == null) throw new InvalidOperationException("Composant MRUK absent de la scène : impossible de lire la configuration de l'espace.");
+            if (mruk.SceneSettings != null && mruk.SceneSettings.LoadSceneOnStartup)
+                HomeShootLog.Error("Quest", "MRUK charge la pièce au démarrage (LoadSceneOnStartup) : l'autorisation serait demandée avant l'explication du jeu. Recréez la scène.");
+
+            // Origine « sol » réglée AVANT l'activation (OVRManager.Awake la lit) puis réappliquée après.
+            manager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel; // sol réel à y = 0 sans données de scène
+            manager.isInsightPassthroughEnabled = true;
+            boot.questRigRoot.SetActive(true);
+            manager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
+
             _depth = boot.questRigRoot.GetComponentInChildren<EnvironmentDepthManager>(true);
-            if (manager != null)
-            {
-                manager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel; // sol réel à y = 0 sans données de scène
-                manager.isInsightPassthroughEnabled = true;
-            }
             _rig = QuestPlayerRig.Create(cameraRig);
-            if (MRUK.Instance == null) HomeShootLog.Warn("Quest", "MRUK absent de la scène.");
+            HomeShootLog.Info("Quest", $"Visiocasque : {OVRPlugin.GetSystemHeadsetType()}, origine {manager.trackingOriginType}, passthrough {(OVRManager.IsInsightPassthroughInitialized() ? "initialisé" : "en attente")}, " +
+                                       $"manettes {OVRInput.GetConnectedControllers()}");
 
             OVRManager.TrackingLost += OnTrackingLost;
             OVRManager.TrackingAcquired += OnTrackingAcquired;

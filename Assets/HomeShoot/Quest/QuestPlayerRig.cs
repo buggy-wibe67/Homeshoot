@@ -32,12 +32,12 @@ namespace HomeShoot.Quest
             // Point de visée : légèrement en avant et incliné vers le bas par rapport à la manette (prise « pistolet »).
             q._aimOffset = new GameObject("HomeShoot AimPoint").transform;
             q._offHand = new GameObject("HomeShoot OffHandPoint").transform;
-            q.AttachHands();
+            q.ApplyHandedness();
             return q;
         }
 
         /// <summary>(Re)place l'arme sur la main dominante choisie dans les options.</summary>
-        public void AttachHands()
+        public void ApplyHandedness()
         {
             bool left = GameSettings.LeftHanded;
             _aimOffset.SetParent(left ? _rig.leftControllerAnchor : _rig.rightControllerAnchor, false);
@@ -46,6 +46,7 @@ namespace HomeShoot.Quest
             _offHand.SetParent(left ? _rig.rightControllerAnchor : _rig.leftControllerAnchor, false);
             _offHand.localPosition = new Vector3(0f, 0.03f, 0f);
             _offHand.localRotation = Quaternion.Euler(-30f, 0f, 0f);
+            HomeShootLog.Info("Input", "Main dominante : " + (left ? "gauche" : "droite"));
         }
 
         OVRInput.Controller Dominant => GameSettings.LeftHanded ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch;

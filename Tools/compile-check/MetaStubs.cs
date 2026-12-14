@@ -9,6 +9,14 @@ using UnityEngine;
 public class OVRTask<T> { public System.Runtime.CompilerServices.TaskAwaiter<T> GetAwaiter() => default; public void ContinueWith(Action<T> a) { } }
 public static class OVRScene { public static OVRTask<bool> RequestSpaceSetup() => null; }
 public class OVRCameraRig : MonoBehaviour { public Transform centerEyeAnchor => null; public Transform leftControllerAnchor => null; public Transform rightControllerAnchor => null; public Transform trackingSpace => null; }
+public class OVRProjectConfig : ScriptableObject
+{
+    public enum FeatureSupport { None = 0, Supported = 1, Required = 2 }
+    public enum AnchorSupport { Disabled = 0, Enabled = 1 }
+    public FeatureSupport sceneSupport; public AnchorSupport anchorSupport; public FeatureSupport insightPassthroughSupport;
+    public static OVRProjectConfig CachedProjectConfig => null;
+    public static void CommitProjectConfig(OVRProjectConfig c) { }
+}
 public class OVRManager : MonoBehaviour
 {
     public enum TrackingOrigin { EyeLevel, FloorLevel, Stage, Stationary }
@@ -16,10 +24,11 @@ public class OVRManager : MonoBehaviour
     public bool isInsightPassthroughEnabled;
     public static OVRManager instance => null;
     public static bool IsPassthroughRecommended() => false;
+    public static bool IsInsightPassthroughInitialized() => false;
     public static event Action TrackingLost, TrackingAcquired, HMDUnmounted, HMDMounted, InputFocusLost, InputFocusAcquired;
 }
 public class OVRPassthroughLayer : MonoBehaviour { }
-public static class OVRPlugin { public static float systemDisplayFrequency { get; set; } }
+public static class OVRPlugin { public static float systemDisplayFrequency { get; set; } public enum SystemHeadset { None } public static SystemHeadset GetSystemHeadsetType() => default; }
 public static class OVRInput
 {
     public enum Button { None, One, Two, Three, Four, Start, Back, PrimaryIndexTrigger, PrimaryHandTrigger, PrimaryThumbstick }
@@ -29,6 +38,7 @@ public static class OVRInput
     public static float Get(Axis1D a, Controller c = Controller.Active) => 0;
     public static Vector2 Get(Axis2D a, Controller c = Controller.Active) => default;
     public static bool GetDown(Button b, Controller c = Controller.Active) => false;
+    public static Controller GetConnectedControllers() => Controller.None;
     public static void SetControllerVibration(float frequency, float amplitude, Controller c = Controller.Active) { }
 }
 namespace Meta.XR.EnvironmentDepth

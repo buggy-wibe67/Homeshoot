@@ -64,6 +64,7 @@ namespace HomeShoot.Game
         Menu _menu;
         string _menuTitle = "", _menuHeader = "";
         string _message = "";
+        string _pendingNotice = "";
         bool _wasSafetyPaused;
         bool _safetyDirty = true;
         int _loadToken;
@@ -82,7 +83,7 @@ namespace HomeShoot.Game
             _platform.ApplyDisplaySettings(GameSettings.RefreshRateHz);
             _safety.Attach(platform.SafetySignals);
             _safety.Changed += () => _safetyDirty = true;
-            platform.RoomSource.RoomLost += () => _safety.Set(SafetyReason.RoomDataLost, true);
+            platform.RoomSource.RoomLost += OnRoomLost;
             platform.RoomSource.RoomChanged += OnRoomChanged;
 
             _panel = FloatingPanel.Create();
@@ -107,6 +108,11 @@ namespace HomeShoot.Game
 
             UpdatePlayAreaExit();
 
+            // Hors partie (menus, configuration, boîte de dialogue système de l'autorisation ou de la configuration de
+            // l'espace), la perte de focus est attendue : on reprend seul dès que tous les incidents ont disparu.
+            // En partie, la reprise reste une action du joueur.
+            if (_safety.CanResume && !IsActiveGameplay(State)) _safety.TryResume();
+
             if (_safety.IsPaused)
             {
                 Time.timeScale = 0f;
@@ -125,8 +131,9 @@ namespace HomeShoot.Game
             {
                 _wasSafetyPaused = false;
                 AudioListener.pause = false;
-                Time.timeScale = 1f;
-                if (State == FlowState.Playing || State == FlowState.Tutorial) Go(FlowState.Paused); // reprise volontaire, par le menu pause
+                // Le temps ne reprend que si l'état le permet : le menu pause et ses sous-états restent figés.
+                Time.timeScale = State == FlowState.Paused ? 0f : 1f;
+                if (IsActiveGameplay(State)) Go(FlowState.Paused); // reprise volontaire, par le menu pause
                 else Refresh();
             }
 
@@ -207,7 +214,8 @@ namespace HomeShoot.Game
             switch (r.Status)
             {
                 case RoomLoadStatus.Success:
-                    _message = r.Detail;
+                    _message = string.IsNullOrEmpty(_pendingNotice) ? r.Detail : (_pendingNotice + (string.IsNullOrEmpty(r.Detail) ? "" : "\n" + r.Detail));
+                    _pendingNotice = "";
                     SetRoom(r.Room);
                     Go(FlowState.RoomReview);
                     break;
@@ -236,10 +244,35 @@ namespace HomeShoot.Game
             Go(FlowState.Loading); // que le joueur ait terminé ou annulé, le chargement dira s'il y a une pièce
         }
 
+        static bool IsActiveGameplay(FlowState s) => s == FlowState.Playing || s == FlowState.Tutorial;
+
+        /// <summary>
+        /// Les événements de la source ne concernent que la pièce reconnue en cours d'utilisation. Ils sont ignorés
+        /// pendant un chargement ou une configuration de l'espace (notre propre rechargement les déclenche) et en arène
+        /// manuelle (la pièce reconnue n'est plus utilisée).
+        /// </summary>
+        bool RoomEventsApply(string what)
+        {
+            bool apply = _room != null && _room.Origin != RoomOrigin.ManualArena
+                         && State != FlowState.Loading && State != FlowState.SpaceSetupRunning && State != FlowState.PermissionPending;
+            if (!apply) HomeShootLog.Info("Room", $"{what} ignoré (état {State}, pièce {(_room == null ? "aucune" : _room.Origin.ToString())})");
+            return apply;
+        }
+
+        void OnRoomLost()
+        {
+            if (!RoomEventsApply("Perte des données de la pièce")) return;
+            HomeShootLog.Warn("Room", "Données de la pièce perdues");
+            _safety.Set(SafetyReason.RoomDataLost, true);
+        }
+
         void OnRoomChanged()
         {
+            if (!RoomEventsApply("Changement de pièce")) return;
             HomeShootLog.Info("Room", "La configuration de la pièce a changé");
-            if (State == FlowState.Playing || State == FlowState.Paused) _message = "La pièce a changé : la partie reprendra après vérification.";
+            _pendingNotice = IsInGame(State)
+                ? "La pièce a changé : la partie en cours a été arrêtée. Vérifiez la nouvelle pièce."
+                : "La pièce a changé : vérifiez la nouvelle pièce.";
             Go(FlowState.Loading);
         }
 
@@ -637,7 +670,11 @@ namespace HomeShoot.Game
             var m = new Menu { OnBack = () => Go(FlowState.MainMenu) };
             m.Add(MenuItem.Option("Volume", () => $"{Mathf.RoundToInt(GameSettings.Volume * 100)} %", d => { GameSettings.Volume += d * 0.1f; _session.ApplySettings(); }));
             m.Add(MenuItem.Option("Laser de visée", () => OnOff(GameSettings.AimLaser), d => GameSettings.AimLaser = !GameSettings.AimLaser));
-            m.Add(MenuItem.Option("Gaucher (arme à gauche)", () => OnOff(GameSettings.LeftHanded), d => GameSettings.LeftHanded = !GameSettings.LeftHanded));
+            m.Add(MenuItem.Option("Gaucher (arme à gauche)", () => OnOff(GameSettings.LeftHanded), d =>
+            {
+                GameSettings.LeftHanded = !GameSettings.LeftHanded;
+                _rig.ApplyHandedness(); // l'arme et le HUD de poignet changent de main tout de suite
+            }));
             m.Add(MenuItem.Option("Vibrations", () => OnOff(GameSettings.Haptics), d => GameSettings.Haptics = !GameSettings.Haptics));
             m.Add(new MenuItem
             {

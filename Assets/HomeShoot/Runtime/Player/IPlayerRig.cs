@@ -46,6 +46,8 @@ namespace HomeShoot.Player
         void Haptic(float amplitude, float seconds);
         /// <summary>Nom affiché du bouton (« A » sur Quest, « Entrée » au clavier).</summary>
         string Label(PlayerButton b);
+        /// <summary>Replace l'arme sur la main dominante après un changement de l'option « Gaucher ».</summary>
+        void ApplyHandedness();
     }
 
     public static class PlayerButtonsExtensions

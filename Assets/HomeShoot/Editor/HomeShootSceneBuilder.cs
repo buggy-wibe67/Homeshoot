@@ -88,6 +88,7 @@ namespace HomeShoot.EditorTools
             var manager = rig.GetComponent<OVRManager>();
             if (manager == null) manager = rig.AddComponent<OVRManager>();
             manager.isInsightPassthroughEnabled = true;
+            manager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
             foreach (var cam in rig.GetComponentsInChildren<Camera>(true))
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -108,11 +109,13 @@ namespace HomeShoot.EditorTools
 
             var mrukGo = new GameObject("MRUK");
             var mruk = mrukGo.AddComponent<MRUK>();
-            if (mruk.SceneSettings != null)
-            {
-                mruk.SceneSettings.DataSource = MRUK.SceneDataSource.Device;
-                mruk.SceneSettings.LoadSceneOnStartup = false;
-            }
+            // SceneSettings est null juste après AddComponent dans l'éditeur (Unity ne le crée qu'à la sérialisation) :
+            // sans cette création, le réglage était ignoré et la scène gardait LoadSceneOnStartup = true, donc MRUK
+            // demandait l'autorisation « données spatiales » dès le lancement, avant l'écran d'explication du jeu.
+            if (mruk.SceneSettings == null) mruk.SceneSettings = new MRUK.MRUKSettings();
+            mruk.SceneSettings.DataSource = MRUK.SceneDataSource.Device;
+            mruk.SceneSettings.LoadSceneOnStartup = false;
+            EditorUtility.SetDirty(mruk);
 
             var sample = AssetDatabase.FindAssets("t:Prefab", new[] { "Packages/com.meta.xr.mrutilitykit" })
                 .Select(AssetDatabase.GUIDToAssetPath)

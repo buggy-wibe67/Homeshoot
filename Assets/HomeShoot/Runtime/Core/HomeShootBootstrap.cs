@@ -4,6 +4,7 @@
 //   Simulation : clavier/souris + pièce fictive (ou pièce d'exemple MRUK)
 using HomeShoot.Game;
 using HomeShoot.Room;
+using HomeShoot.UI;
 using UnityEngine;
 
 namespace HomeShoot.Core
@@ -32,15 +33,35 @@ namespace HomeShoot.Core
         public IPlatform Platform { get; private set; }
         public PlatformMode ResolvedMode { get; private set; }
 
+        /// <summary>Erreur de démarrage affichée à la place du jeu (null si tout va bien).</summary>
+        public string StartupError { get; private set; }
+
         void Awake()
         {
             VisualPalette.Current = palette;
-            ResolvedMode = PlatformRegistry.Resolve(platformMode);
-            HomeShootLog.Info("Boot", $"Plateforme demandée {platformMode}, utilisée {ResolvedMode} (Quest disponible : {PlatformRegistry.QuestAvailable}), Unity {Application.unityVersion}, {Application.platform}");
+            ResolvedMode = PlatformRegistry.Resolve(platformMode, PlatformRegistry.IsAndroidDevice, PlatformRegistry.QuestAvailable, out var error);
+            HomeShootLog.Info("Boot", $"Plateforme demandée {platformMode}, utilisée {ResolvedMode} (Quest disponible : {PlatformRegistry.QuestAvailable}), " +
+                                      $"Unity {Application.unityVersion}, {Application.platform}, version {Application.version}, build {BuildInfo.Commit}");
 
             if (ResolvedMode == PlatformMode.Quest)
             {
-                Platform = PlatformRegistry.QuestFactory(this);
+                // Pas de simulation de secours sur le casque : une intégration Quest incomplète est une erreur visible.
+                if (error == null)
+                {
+                    try { Platform = PlatformRegistry.QuestFactory(this); }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogException(e);
+                        error = e.Message;
+                    }
+                }
+                if (error != null)
+                {
+                    StartupError = error;
+                    HomeShootLog.Error("Boot", "Démarrage Quest impossible : " + error);
+                    StartupErrorScreen.Show(error);
+                    return;
+                }
             }
             else
             {

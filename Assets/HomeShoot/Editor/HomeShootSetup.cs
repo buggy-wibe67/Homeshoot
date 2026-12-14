@@ -77,6 +77,7 @@ namespace HomeShoot.EditorTools
             ConfigureUrp(sb);
             ConfigurePlayer(sb);
             ConfigureXr(sb);
+            ConfigureMetaProjectConfig(sb);
             ConfigureShaders(sb);
             HomeShootDefineSync.Sync();
             sb.AppendLine((HomeShootDefineSync.MetaPackagesInstalled() ? "[OK] " : "[ERREUR] ") + "Paquets Meta et symbole " + HomeShootDefineSync.Define);
@@ -213,6 +214,34 @@ namespace HomeShoot.EditorTools
                 sb.AppendLine("[OK] OpenXR : rendu multiview, profondeur 16 bits soumise au compositeur");
             }
         }
+
+        // ------------------------------------------------------------------ Meta : manifeste Android
+        /// <summary>
+        /// Réglages Meta qui produisent le manifeste : données de scène (com.oculus.permission.USE_SCENE),
+        /// ancres spatiales (USE_ANCHOR_API, utilisées par MRUK) et passthrough (com.oculus.feature.PASSTHROUGH).
+        /// Mêmes valeurs que la correction « MRUK » du Project Setup Tool de Meta.
+        /// </summary>
+        static void ConfigureMetaProjectConfig(StringBuilder sb)
+        {
+#if HOMESHOOT_META
+            var config = MetaProjectConfig();
+            if (config == null) { sb.AppendLine("[ERREUR] OVRProjectConfig introuvable (" + MetaProjectConfigPath + ")"); return; }
+            config.sceneSupport = OVRProjectConfig.FeatureSupport.Required;
+            config.anchorSupport = OVRProjectConfig.AnchorSupport.Enabled;
+            config.insightPassthroughSupport = OVRProjectConfig.FeatureSupport.Required;
+            OVRProjectConfig.CommitProjectConfig(config);
+            sb.AppendLine("[OK] Meta : scène requise (USE_SCENE), ancres activées, passthrough requis");
+#else
+            sb.AppendLine("[ATTENTION] Meta : paquets absents, OVRProjectConfig non réglé");
+#endif
+        }
+
+#if HOMESHOOT_META
+        public const string MetaProjectConfigPath = "Assets/Oculus/OculusProjectConfig.asset";
+
+        public static OVRProjectConfig MetaProjectConfig() =>
+            AssetDatabase.LoadAssetAtPath<OVRProjectConfig>(MetaProjectConfigPath) ?? OVRProjectConfig.CachedProjectConfig;
+#endif
 
         static bool HasLoader(XRGeneralSettings s) =>
             s.AssignedSettings != null && s.AssignedSettings.activeLoaders.Any(l => l != null && l.GetType().FullName == OpenXRLoaderType);
