@@ -306,6 +306,7 @@ namespace UnityEngine
         public static RuntimePlatform platform = RuntimePlatform.LinuxEditor;
         public static string unityVersion = "stub";
         public static string version = "0";
+        public static string dataPath = "/stub/Assets";
     }
 
     public enum KeyCode { None, Backspace = 8, Tab = 9, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6,

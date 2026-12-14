@@ -25,6 +25,7 @@ namespace UnityEditor
     public static class EditorUtility { public static bool DisplayDialog(string a, string b, string c) => true; public static void SetDirty(UnityEngine.Object o) { } public static void RevealInFinder(string p) { } }
     public static class EditorUserBuildSettings { public static BuildTarget activeBuildTarget; }
     public static class EditorApplication { public delegate void CallbackFunction(); public static CallbackFunction delayCall; public static void Exit(int code) { } }
+    [System.Flags] public enum ImportAssetOptions { Default = 0, ForceUpdate = 1, ForceSynchronousImport = 8 }
     public static class AssetDatabase
     {
         public static string[] FindAssets(string f) => null;
@@ -34,6 +35,8 @@ namespace UnityEditor
         public static void CreateAsset(UnityEngine.Object o, string p) { }
         public static void SaveAssets() { }
         public static void Refresh() { }
+        public static void ImportAsset(string p, ImportAssetOptions o = ImportAssetOptions.Default) { }
+        public static bool DeleteAsset(string p) => true;
     }
     public static class ShaderUtil { public static bool ShaderHasError(UnityEngine.Shader s) => false; }
     public static class PrefabUtility { public static UnityEngine.Object InstantiatePrefab(UnityEngine.Object o) => null; }
