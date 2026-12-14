@@ -40,6 +40,13 @@ Le parcours à essayer, environ 10 minutes, est le suivant.
 5. En partie, L : pause « données de la pièce indisponibles », puis Entrée pour recharger la pièce.
 6. Au menu, R pour changer de pièce. Le menu propose aussi « Arène manuelle ».
 
+Version construite et vérifiée au démarrage, sans écran : `Builds/PC-a38cdd7/HomeShoot.x86_64`. Le journal montre `[HomeShoot][Boot] Plateforme demandée Auto, utilisée Simulation … build a38cdd7`, puis l'écran d'intro.
+
+Au démarrage, le journal contient quelques erreurs qui viennent des paquets Meta, absents sous Linux, et non du jeu. Elles n'apparaissent qu'une fois :
+- « mr utility kit shared library is not supported on this platform » ;
+- « OVRCameraRig is not present » ;
+- « different serialization layout … Meta.AR*Feature ».
+
 Le journal du jeu se trouve dans `~/.config/unity3d/HomeShoot/Home Shoot/Player.log`. Pour n'en voir que les lignes du jeu : `grep HomeShoot` sur ce fichier.
 
 ## 2. Installer l'APK sur le Quest 3 (Debian)
